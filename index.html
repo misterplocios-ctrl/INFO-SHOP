@@ -360,6 +360,16 @@
       return `${year}-${month}-${day}`;
     }
 
+    function isSameLocalDay(item, targetStamp = getLocalDateStamp()) {
+      if (!item || typeof item !== 'object') return false;
+      if (item.dayStamp) return item.dayStamp === targetStamp;
+      const parsed = item.timestamp ? new Date(item.timestamp) : (item.date ? new Date(item.date) : null);
+      if (parsed && !Number.isNaN(parsed.getTime())) {
+        return getLocalDateStamp(parsed) === targetStamp;
+      }
+      return false;
+    }
+
     function applyDailyTransactionReset(stateObj, notify = false) {
       if (!stateObj || typeof stateObj !== 'object') return false;
       const todayStamp = getLocalDateStamp();
@@ -377,13 +387,9 @@
       }
 
       if (stateObj.lastTransactionResetDate !== todayStamp) {
-        stateObj.sales = [];
-        stateObj.gcashTransactions = [];
-        stateObj.reloadTransactions = [];
-        stateObj.expenses = [];
         stateObj.lastTransactionResetDate = todayStamp;
         if (notify) {
-          showToast('New day started: daily transactions have been reset.', 'info');
+          showToast('New day started: daily dashboard totals reset (past transactions preserved).', 'info');
         }
         return true;
       }
@@ -543,14 +549,24 @@
     }
 
     function resetDailyTransactionsNow() {
-      appState.sales = [];
-      appState.gcashTransactions = [];
-      appState.reloadTransactions = [];
-      appState.expenses = [];
-      appState.lastTransactionResetDate = getLocalDateStamp();
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const prevStamp = getLocalDateStamp(yesterday);
+      const todayStamp = getLocalDateStamp();
+
+      ['sales', 'gcashTransactions', 'reloadTransactions', 'expenses'].forEach(key => {
+        if (Array.isArray(appState[key])) {
+          appState[key].forEach(entry => {
+            if (!entry.dayStamp || entry.dayStamp === todayStamp) {
+              entry.dayStamp = prevStamp;
+            }
+          });
+        }
+      });
+      appState.lastTransactionResetDate = todayStamp;
       saveState();
       render();
-      showToast('Today’s transactions have been reset.', 'success');
+      showToast('Today’s transactions reset (previous records preserved).', 'success');
     }
 
     function exportBackupJson() {
@@ -1131,8 +1147,15 @@
     // =========================================================================
     // COMPUTATIONS
     // =========================================================================
+    function getTodayList(list) {
+      const arr = Array.isArray(list) ? list : [];
+      if (appState && appState.dailyResetEnabled === false) return arr;
+      const todayStamp = getLocalDateStamp();
+      return arr.filter(item => isSameLocalDay(item, todayStamp));
+    }
+
     function getActiveSales() {
-      return (appState.sales || []).filter(s => s.status !== 'voided');
+      return getTodayList(appState.sales).filter(s => s.status !== 'voided');
     }
 
     function getTotalSalesAmount() {
@@ -1154,15 +1177,15 @@
     }
 
     function getTotalExpenses() {
-      return (appState.expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      return getTodayList(appState.expenses).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
     }
 
     function getTotalGcashFees() {
-      return (appState.gcashTransactions || []).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      return getTodayList(appState.gcashTransactions).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
     }
 
     function getTotalReloadFees() {
-      return (appState.reloadTransactions || []).reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+      return getTodayList(appState.reloadTransactions).reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
     }
 
     function getNetCashflow() {
@@ -1431,6 +1454,8 @@
         cashReceived: paymentMethod === 'Cash' ? (cashReceived || total) : total,
         change,
         status: 'completed',
+        dayStamp: getLocalDateStamp(),
+        timestamp: Date.now(),
         date: new Date().toLocaleString(),
         items: cloneState(appState.cart)
       };
@@ -2134,6 +2159,8 @@
         title,
         category,
         amount,
+        dayStamp: getLocalDateStamp(),
+        timestamp: Date.now(),
         date: new Date().toLocaleDateString()
       });
       saveState();
@@ -2219,6 +2246,8 @@
         reference,
         amount,
         fee,
+        dayStamp: getLocalDateStamp(),
+        timestamp: Date.now(),
         date: new Date().toLocaleDateString()
       });
       saveState();
@@ -2304,6 +2333,8 @@
         promo,
         amount,
         fee,
+        dayStamp: getLocalDateStamp(),
+        timestamp: Date.now(),
         date: new Date().toLocaleDateString()
       });
       saveState();
@@ -2629,24 +2660,8 @@
                 <span class="text-xs font-bold text-slate-700">AutoSync</span>
               </label>
             </div>
-            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
-              <div>
-                <h4 class="font-bold text-slate-800 text-xs sm:text-sm">Daily Transaction Auto-Reset</h4>
-                <p class="text-xs text-slate-500">Automatically clears Sales, GCash, E-Load & Expenses every new day (keeps Products, Inventory & Utang). Last reset: <strong>${escapeHtml(appState.lastTransactionResetDate || getLocalDateStamp())}</strong></p>
-              </div>
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
-                <input
-                  type="checkbox"
-                  ${appState.dailyResetEnabled !== false ? 'checked' : ''}
-                  onchange="toggleDailyReset(this.checked)"
-                  class="w-4 h-4 rounded accent-[#1976D2]"
-                />
-                <span class="text-xs font-bold text-slate-700">Daily Reset</span>
-              </label>
-            </div>
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
               <button type="button" onclick="syncNow()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Sync Now</button>
-              <button type="button" onclick="resetDailyTransactionsNow()" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">Reset Transactions Now</button>
               <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Export Backup (JSON)</button>
               <label class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer">
                 Import Backup (JSON)
