@@ -3,526 +3,340 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>INFO SHOP - Cloud POS & Retail Management</title>
-  <!-- Tailwind CSS -->
+  <title>SariPOS — Store & POS Management</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-          colors: {
-            brandBlue: '#1976D2',
-            brandBlueDark: '#1565C0',
-            brandIndigo: '#5C6BC0',
-            cardBlue: '#64B5F6',
-            cardOlive: '#DCE775',
-            cardGreen: '#81C784',
-            cardCoral: '#E57373',
-          }
-        }
-      }
-    }
-  </script>
-
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* Custom scrollbar for clean POS experience */
-    ::-webkit-scrollbar {
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
     }
-    ::-webkit-scrollbar-thumb {
+    .custom-scrollbar::-webkit-scrollbar-thumb {
       background: #cbd5e1;
       border-radius: 9999px;
     }
-    ::-webkit-scrollbar-thumb:hover {
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
-    }
-
-    /* Smooth drawer transitions */
-    .sidebar-transition {
-      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    /* Print styling for POS Receipt */
-    @media print {
-      body * {
-        visibility: hidden;
-      }
-      #printable-receipt, #printable-receipt * {
-        visibility: visible;
-      }
-      #printable-receipt {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 80mm;
-        padding: 10px;
-        background: white;
-        color: black;
-        box-shadow: none !important;
-      }
-      .no-print {
-        display: none !important;
-      }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-100 selection:text-blue-900 overflow-x-hidden">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
 
-  <!-- Toast Notification Container (Replaces alert()) -->
-  <div id="toast-container" class="fixed top-16 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
-  <!-- Mobile Backdrop Overlay -->
-  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] z-40 hidden lg:hidden transition-opacity touch-none"></div>
-
-  <!-- Main App Shell -->
-  <div class="min-h-screen flex flex-col lg:flex-row">
-
-    <!-- LEFT SIDEBAR NAVIGATION -->
-    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-dvh w-[265px] bg-white border-r border-slate-200 flex flex-col justify-between shadow-2xl lg:shadow-sm -translate-x-full lg:translate-x-0 sidebar-transition overflow-hidden overscroll-contain">
-
-      <!-- Sidebar Top Brand Header -->
-      <div class="flex-1 flex flex-col min-h-0">
-        <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div class="flex items-center gap-1 select-none cursor-pointer" onclick="navigateTo('dashboard')">
-            <div class="relative flex items-center">
-              <svg class="w-10 h-10 -mr-3 z-10 drop-shadow-sm" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M23 21V16C23 11.5817 26.5817 8 31 8C35.4183 8 39 11.5817 39 16V21" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
-                <path d="M16 20H46L49 52C49.2 54.2 47.5 56 45.3 56H16.7C14.5 56 12.8 54.2 13 52L16 20Z" fill="#1E293B"/>
-                <circle cx="24" cy="26" r="2" fill="#94A3B8"/>
-                <circle cx="38" cy="26" r="2" fill="#94A3B8"/>
-              </svg>
-              <div id="sidebar-brand-name" class="bg-[#5C6BC0] text-white font-extrabold tracking-wide text-base px-3.5 py-1 rounded-xl shadow-sm pl-5 truncate max-w-[175px]">
-                INFO SHOP
-              </div>
-            </div>
-          </div>
-
-          <!-- Mobile Close Button inside drawer -->
-          <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-            <i data-lucide="x" class="w-5 h-5"></i>
-          </button>
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <button onclick="toggleSidebar()" aria-label="Toggle Menu" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="brand-badge" class="w-9 h-9 rounded-xl bg-[#1976D2] text-white font-extrabold flex items-center justify-center shadow-sm shrink-0">
+          S
         </div>
-
-        <!-- Navigation Menu Items -->
-        <nav id="sidebar-nav" class="flex-1 py-1.5 flex flex-col justify-between overflow-hidden">
-          <!-- Populated dynamically via JS -->
-        </nav>
+        <div class="min-w-0">
+          <h1 id="brand-store-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">SariPOS Store</h1>
+          <p id="brand-tagline" class="text-[11px] text-slate-500 truncate hidden sm:block">Smart Retail, Utang & GCash Tracker</p>
+        </div>
       </div>
+    </div>
 
-      <!-- Sidebar Footer: Version Indicator -->
-      <div class="px-5 py-2.5 border-t border-slate-200 bg-slate-50/80 flex items-center gap-3 text-slate-600 shrink-0">
-        <i data-lucide="wrench" class="w-4 h-4 text-slate-500"></i>
-        <span class="text-xs font-semibold tracking-wider uppercase">VERSION 1.6.1</span>
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <button onclick="navigateTo('pos')" class="px-3 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-1.5 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+        </svg>
+        <span>POS</span>
+      </button>
+      <button onclick="navigateTo('inventory')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+        <span>Alerts</span>
+        <span id="stock-alert-badge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex min-h-0">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col shrink-0">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between lg:hidden">
+        <span class="font-bold text-sm text-slate-800">Navigation</span>
+        <button onclick="toggleSidebar(false)" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100">✕</button>
+      </div>
+      <nav id="sidebar-nav" class="flex-1 p-3 space-y-1 overflow-y-auto custom-scrollbar"></nav>
+      <div class="p-3 border-t border-slate-100 text-[11px] text-slate-400">
+        Data saved locally in browser.
       </div>
     </aside>
 
-    <!-- RIGHT MAIN CONTENT AREA -->
-    <div class="flex-1 flex flex-col min-w-0">
-
-      <!-- TOP ROYAL BLUE HEADER BAR -->
-      <header class="sticky top-0 z-30 bg-[#1976D2] text-white shadow-md">
-        <div class="px-4 lg:px-6 h-14 flex items-center justify-between gap-3">
-
-          <!-- Left: Hamburger Toggle (Mobile) + Active Page Title -->
-          <div class="flex items-center gap-3">
-            <button onclick="toggleSidebar(true)" aria-label="Open menu" class="lg:hidden w-10 h-10 rounded-full bg-slate-900/25 hover:bg-slate-900/40 flex items-center justify-center transition active:scale-95">
-              <i data-lucide="align-right" class="w-5 h-5 text-white"></i>
-            </button>
-            <div>
-              <h1 id="header-page-title" class="text-base sm:text-lg font-bold tracking-tight leading-tight">Dashboard</h1>
-              <p id="header-store-subtitle" class="text-[11px] text-blue-100 hidden sm:block">INFO SHOP Cloud POS • Branch: Main Store</p>
-            </div>
-          </div>
-
-          <!-- Right: Stock Alerts + Quick POS + Reset -->
-          <div class="flex items-center gap-2 sm:gap-3">
-            <div class="relative">
-              <button onclick="toggleStockAlertsDropdown()" id="stock-alert-btn" aria-label="Stock alerts" class="relative p-2 rounded-lg bg-blue-800/40 hover:bg-blue-800/70 text-blue-100 hover:text-white transition active:scale-95">
-                <i data-lucide="bell" class="w-4 h-4"></i>
-                <span id="stock-alert-badge" class="hidden -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold items-center justify-center shadow">0</span>
-              </button>
-
-              <div id="stock-alerts-dropdown" class="hidden fixed sm:absolute right-2 sm:right-0 mt-2 w-[calc(100vw-1rem)] sm:w-80 max-w-sm bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 z-50 overflow-hidden">
-                <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Stock Alerts</span>
-                  <button onclick="navigateTo('inventory'); toggleStockAlertsDropdown(false);" class="text-[11px] font-semibold text-[#1976D2] hover:underline">Manage Inventory</button>
-                </div>
-                <div id="stock-alerts-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
-                  <!-- Populated dynamically -->
-                </div>
-              </div>
-            </div>
-
-            <button onclick="navigateTo('pos')" id="quick-pos-btn" class="flex items-center gap-1.5 bg-white text-[#1976D2] hover:bg-blue-50 font-semibold text-xs sm:text-sm px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95">
-              <i data-lucide="calculator" class="w-4 h-4"></i>
-              <span>Open POS</span>
-            </button>
-
-            <button onclick="resetDemoDataModal()" title="Reset Store Data" class="p-2 rounded-lg bg-blue-800/40 hover:bg-blue-800/70 text-blue-100 hover:text-white transition">
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <!-- DYNAMIC VIEW CONTAINER -->
-      <main id="main-content" class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto">
-        <!-- Rendered dynamically by JS -->
-      </main>
-
-    </div>
+    <!-- Dynamic View Container -->
+    <main id="main-content" class="flex-1 p-3 sm:p-6 overflow-y-auto custom-scrollbar min-w-0"></main>
   </div>
 
-  <!-- ================= MODALS ================= -->
-
-  <!-- 1. Checkout & Payment Modal -->
-  <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overscroll-contain">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-      <div class="bg-[#1976D2] text-white px-5 py-4 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="credit-card" class="w-5 h-5"></i>
-          <h3 class="font-bold text-lg">Complete Payment</h3>
-        </div>
-        <button onclick="closeModal('checkout-modal')" class="p-1 rounded-lg hover:bg-white/20">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+  <!-- Add / Edit Product Modal -->
+  <div id="product-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between sticky top-0 bg-white z-10">
+        <h3 id="product-modal-title" class="font-bold text-base text-slate-900">Add Product</h3>
+        <button onclick="closeProductModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
       </div>
-
-      <div class="p-5 space-y-4">
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
-          <p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Total Amount Due</p>
-          <p id="modal-total-due" class="text-3xl font-extrabold text-slate-900 mt-1">₱0.00</p>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Payment Method</label>
-          <div class="grid grid-cols-3 gap-2" id="payment-methods-grid">
-            <button type="button" onclick="selectPaymentMethod('Cash')" data-method="Cash" class="pay-method-btn border-2 border-[#1976D2] bg-blue-50 text-[#1976D2] font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center gap-1 transition">
-              <i data-lucide="banknote" class="w-5 h-5"></i>
-              <span>Cash</span>
-            </button>
-            <button type="button" onclick="selectPaymentMethod('GCash / Maya')" data-method="GCash / Maya" class="pay-method-btn border border-slate-200 hover:border-blue-300 text-slate-700 font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center gap-1 transition">
-              <i data-lucide="smartphone" class="w-5 h-5"></i>
-              <span>GCash / Maya</span>
-            </button>
-            <button type="button" onclick="selectPaymentMethod('Card')" data-method="Card" class="pay-method-btn border border-slate-200 hover:border-blue-300 text-slate-700 font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center gap-1 transition">
-              <i data-lucide="credit-card" class="w-5 h-5"></i>
-              <span>Card</span>
-            </button>
-          </div>
-        </div>
-
-        <div id="cash-tendered-section">
-          <div class="flex justify-between items-center mb-1.5">
-            <label for="cash-tendered-input" class="text-xs font-semibold text-slate-600 uppercase">Amount Tendered (₱)</label>
-            <div class="flex gap-1">
-              <button type="button" onclick="setExactCash()" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2 py-0.5 rounded">Exact</button>
-              <button type="button" onclick="addQuickCash(100)" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2 py-0.5 rounded">+100</button>
-              <button type="button" onclick="addQuickCash(500)" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2 py-0.5 rounded">+500</button>
-              <button type="button" onclick="addQuickCash(1000)" class="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-2 py-0.5 rounded">+1000</button>
-            </div>
-          </div>
-          <input type="number" id="cash-tendered-input" oninput="calculateChange()" step="0.01" min="0" placeholder="0.00" class="w-full text-xl font-bold px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1976D2]" />
-        </div>
-
-        <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-          <span class="text-sm font-semibold text-slate-600">Change:</span>
-          <span id="modal-change-amount" class="text-xl font-extrabold text-emerald-600">₱0.00</span>
-        </div>
-
-        <button onclick="processSale()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
-          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-          <span>Confirm & Print Receipt</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. Receipt Modal -->
-  <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overscroll-contain">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden flex flex-col max-h-[90vh]">
-      <div class="bg-slate-800 text-white px-4 py-3 flex items-center justify-between no-print">
-        <span class="font-semibold text-sm flex items-center gap-2">
-          <i data-lucide="receipt" class="w-4 h-4"></i> Official POS Receipt
-        </span>
-        <button onclick="closeModal('receipt-modal')" class="p-1 rounded hover:bg-white/20">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-
-      <div id="printable-receipt" class="p-6 overflow-y-auto font-mono text-xs text-slate-800 space-y-3 bg-white">
-        <!-- Populated dynamically -->
-      </div>
-
-      <div class="p-4 border-t border-slate-200 bg-slate-50 flex gap-2 no-print">
-        <button onclick="window.print()" class="flex-1 bg-[#1976D2] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm">
-          <i data-lucide="printer" class="w-4 h-4"></i> Print
-        </button>
-        <button onclick="closeModal('receipt-modal')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 rounded-xl text-sm">
-          New Sale
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Add / Edit Product Modal -->
-  <div id="product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overscroll-contain">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
-      <div class="bg-[#1976D2] text-white px-5 py-4 flex items-center justify-between">
-        <h3 id="product-modal-title" class="font-bold text-base">Add New Product</h3>
-        <button onclick="closeModal('product-modal')" class="p-1 rounded-lg hover:bg-white/20">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-      <form id="product-form" onsubmit="saveProductForm(event)" class="p-5 space-y-3.5">
+      <form id="product-form" onsubmit="saveProductFromModal(event)" class="p-5 space-y-4">
         <input type="hidden" id="prod-id" />
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Product Name *</label>
-          <input type="text" id="prod-name" required placeholder="Enter product name" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <input id="prod-name" type="text" required placeholder="e.g., Coca-Cola 1.5L" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">SKU / Barcode</label>
-            <input type="text" id="prod-sku" placeholder="Optional SKU" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input id="prod-sku" type="text" placeholder="Optional SKU" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
             <div class="flex items-center gap-1.5">
-              <select id="prod-category" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none bg-white">
+              <select id="prod-category" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none bg-white">
                 <option value="Beverages">Beverages</option>
-                <option value="Snacks & Noodles">Snacks & Noodles</option>
-                <option value="Canned Goods">Canned Goods</option>
-                <option value="Personal Care">Personal Care</option>
+                <option value="Snacks">Snacks</option>
+                <option value="Pantry">Pantry</option>
                 <option value="Household">Household</option>
-                <option value="E-Load / Digital">E-Load / Digital</option>
+                <option value="Personal Care">Personal Care</option>
               </select>
-              <button type="button" onclick="toggleAddCategoryInput()" title="Add new category" class="shrink-0 px-2.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1976D2] font-bold text-xs border border-blue-200 transition">
-                + Add
-              </button>
-            </div>
-            <div id="new-category-box" class="hidden mt-2 flex items-center gap-1.5">
-              <input type="text" id="new-category-input" placeholder="New category name" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
-              <button type="button" onclick="addNewProductCategory()" class="shrink-0 px-3 py-1.5 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-xs transition">
-                Add
-              </button>
+              <button type="button" onclick="addCustomCategoryPrompt()" title="Add Category" class="px-2.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-bold text-slate-700">+</button>
             </div>
           </div>
         </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Selling Method</label>
+          <select id="prod-selling-method" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none bg-white">
+            <option value="Per Piece">Per Piece</option>
+            <option value="Per Pack">Per Pack</option>
+            <option value="Per Kilo">Per Kilo</option>
+            <option value="Per Bottle">Per Bottle</option>
+            <option value="Per Serving">Per Serving</option>
+          </select>
+        </div>
+
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Cost (₱)</label>
-            <input type="number" id="prod-cost" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input id="prod-cost" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Price (₱) *</label>
-            <input type="number" id="prod-price" required step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input id="prod-price" type="number" step="0.01" min="0" required value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock *</label>
-            <input type="number" id="prod-stock" required min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Stock</label>
+            <input id="prod-stock" type="number" step="1" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Low Stock *</label>
-            <input type="number" id="prod-low-stock" required min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Low Alert</label>
+            <input id="prod-low-stock" type="number" step="1" min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
         </div>
+
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Product Image URL / Link</label>
-          <input type="text" id="prod-image" placeholder="https://example.com/product.jpg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Or Upload Image from Device</label>
-          <input type="file" id="prod-image-file" accept="image/*" onchange="handleProductImageFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-[#1976D2] hover:file:bg-blue-100" />
-          <div class="mt-2 flex items-center gap-3">
-            <img id="prod-image-preview" src="https://placehold.co/120x120/e2e8f0/334155?text=Preview" alt="Product preview" onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=No+Image';" class="w-14 h-14 rounded-lg border border-slate-200 bg-slate-50 object-contain p-1 shrink-0" />
-            <button type="button" onclick="clearProductImageInput()" class="text-xs font-semibold text-rose-600 hover:underline">Remove Image</button>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Product Image URL or Upload</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="prod-image" type="text" oninput="updateProductImagePreview()" placeholder="https://... or upload image" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <label class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer text-center shrink-0">
+              Upload File
+              <input type="file" accept="image/*" onchange="handleProductImageFileChange(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="clearProductImageInput()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-500 shrink-0">Clear</button>
+          </div>
+          <div class="mt-2.5 flex items-center gap-3">
+            <img id="prod-image-preview" src="" alt="Preview" class="w-14 h-14 rounded-xl object-cover border border-slate-200 bg-slate-50 hidden" />
+            <p class="text-[11px] text-slate-400">Supports image URLs or small uploaded photos.</p>
           </div>
         </div>
-        <div class="pt-2 flex justify-end gap-2">
-          <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancel</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-bold text-sm shadow-xs">Save Product</button>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold shadow-sm">Save Product</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- 4. Reset Store Data Modal -->
-  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overscroll-contain">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden">
-      <div class="p-5 text-center space-y-3">
-        <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-          <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-        </div>
-        <h3 class="font-bold text-lg text-slate-900">Reset Store Data?</h3>
-        <p class="text-xs text-slate-500">This will clear all saved products, sales, expenses, and GCash records from your browser storage.</p>
-        <div class="flex gap-2 pt-2">
-          <button onclick="closeModal('reset-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold text-sm text-slate-700">Cancel</button>
-          <button onclick="confirmResetDemoData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 font-bold text-sm text-white">Reset Now</button>
-        </div>
+  <!-- Receipt Modal -->
+  <div id="receipt-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Transaction Receipt</h3>
+        <button onclick="closeReceiptModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+      <div id="receipt-body" class="p-5 text-sm space-y-3 max-h-[70vh] overflow-y-auto custom-scrollbar"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex justify-end gap-2">
+        <button onclick="window.print()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Print</button>
+        <button onclick="closeReceiptModal()" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs font-semibold">Done</button>
       </div>
     </div>
   </div>
 
-  <!-- ================= APPLICATION JAVASCRIPT ================= -->
   <script>
-    const STORAGE_KEY = 'info_shop_pos_v161_state';
-    const LOW_STOCK_THRESHOLD = 5;
-
-    const DEFAULT_SETTINGS = {
-      storeName: 'INFO SHOP',
-      branchName: 'Main Store',
-      address: 'Naic, Cavite, Philippines',
-      receiptFooter: 'Thank you for shopping!'
-    };
+    // =========================================================================
+    // STORAGE & DEFAULT STATE
+    // =========================================================================
+    const STORAGE_KEY = 'saripos_state_v1';
 
     const DEFAULT_STATE = {
-      activeRoute: 'dashboard',
-      dashboardDate: new Date().toISOString().slice(0, 10),
+      activeView: 'dashboard',
+      branding: {
+        storeName: 'SariPOS Store',
+        tagline: 'Smart Retail, Utang & GCash Tracker',
+        badgeText: 'S',
+        accentColor: '#1976D2'
+      },
+      products: [
+        {
+          id: 'PRD-1001',
+          name: 'Coca-Cola 1.5L',
+          sku: 'COKE-1500',
+          category: 'Beverages',
+          sellingMethod: 'Per Bottle',
+          cost: 52,
+          price: 65,
+          stock: 24,
+          lowStock: 6,
+          image: 'https://placehold.co/200x200/e0f2fe/0369a1?text=Coke+1.5L'
+        },
+        {
+          id: 'PRD-1002',
+          name: 'Piattos Cheese 85g',
+          sku: 'PIAT-85',
+          category: 'Snacks',
+          sellingMethod: 'Per Pack',
+          cost: 28,
+          price: 38,
+          stock: 18,
+          lowStock: 5,
+          image: 'https://placehold.co/200x200/fef3c7/92400e?text=Piattos'
+        },
+        {
+          id: 'PRD-1003',
+          name: 'Jasmine Rice (1kg)',
+          sku: 'RICE-1KG',
+          category: 'Pantry',
+          sellingMethod: 'Per Kilo',
+          cost: 46,
+          price: 58,
+          stock: 30,
+          lowStock: 8,
+          image: 'https://placehold.co/200x200/ecfdf5/065f46?text=Rice+1kg'
+        },
+        {
+          id: 'PRD-1004',
+          name: 'Safeguard White Soap',
+          sku: 'SAFE-WHT',
+          category: 'Personal Care',
+          sellingMethod: 'Per Piece',
+          cost: 24,
+          price: 32,
+          stock: 4,
+          lowStock: 6,
+          image: 'https://placehold.co/200x200/f1f5f9/334155?text=Safeguard'
+        }
+      ],
+      cart: [],
       posSearch: '',
       posCategory: 'All',
-      posDiscountPercent: 0,
-      cart: [],
-      paymentMethod: 'Cash',
-      products: [],
+      posCartBanner: null,
       sales: [],
-      customers: [],
-      suppliers: [],
-      expenses: [],
-      gcashLogs: [],
-      reloadLogs: [],
-      storeSettings: { ...DEFAULT_SETTINGS }
+      customers: [
+        { id: 'CUS-1', name: 'Aling Nena', phone: '0917-123-4567', notes: 'Regular morning customer' },
+        { id: 'CUS-2', name: 'Mang Jun', phone: '0918-987-6543', notes: 'Buys rice & beverages' }
+      ],
+      utang: [
+        {
+          id: 'UTG-1',
+          customerName: 'Aling Nena',
+          amount: 145,
+          note: 'Rice & softdrinks',
+          date: new Date().toLocaleDateString()
+        }
+      ],
+      expenses: [
+        {
+          id: 'EXP-1',
+          title: 'Electricity Bill Share',
+          category: 'Utilities',
+          amount: 350,
+          date: new Date().toLocaleDateString()
+        }
+      ],
+      gcashTransactions: [
+        {
+          id: 'GC-1',
+          type: 'Cash In',
+          customerName: 'Marco Santos',
+          reference: 'GC-88412',
+          amount: 1000,
+          fee: 15,
+          date: new Date().toLocaleDateString()
+        }
+      ],
+      reloadTransactions: [
+        {
+          id: 'RLD-1',
+          mobile: '0917-555-0199',
+          network: 'Globe',
+          promo: 'Go50',
+          amount: 50,
+          fee: 5,
+          date: new Date().toLocaleDateString()
+        }
+      ]
     };
 
-    const NAV_ITEMS = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', activeBg: '#1976D2', iconColor: '#1976D2' },
-      { id: 'pos', label: 'POS', icon: 'calculator', activeBg: '#1976D2', iconColor: '#0F172A' },
-      { id: 'products', label: 'Products', icon: 'package', activeBg: '#1976D2', iconColor: '#D97706' },
-      { id: 'sales', label: 'Sales', icon: 'receipt', activeBg: '#1976D2', iconColor: '#7C3AED' },
-      { id: 'customers', label: 'Customers', icon: 'users', activeBg: '#1976D2', iconColor: '#E11D48' },
-      { id: 'suppliers', label: 'Utang', icon: 'book-open', activeBg: '#1976D2', iconColor: '#059669' },
-      { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: '#1976D2', iconColor: '#F97316' },
-      { id: 'gcash', label: 'GCash', icon: 'smartphone', activeBg: '#1976D2', iconColor: '#0284C7' },
-      { id: 'reload', label: 'Reload', icon: 'refresh-cw', activeBg: '#1976D2', iconColor: '#0D9488' },
-      { id: 'inventory', label: 'Inventory', icon: 'clipboard-list', activeBg: '#1976D2', iconColor: '#2563EB' },
-      { id: 'reports', label: 'Reports', icon: 'bar-chart-3', activeBg: '#1976D2', iconColor: '#4F46E5' },
-      { id: 'settings', label: 'Settings', icon: 'settings', activeBg: '#1976D2', iconColor: '#475569' }
-    ];
+    let appState = null;
 
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function cloneData(obj) {
+    function cloneState(obj) {
       try {
-        if (typeof structuredClone === 'function') {
-          return structuredClone(obj);
-        }
-      } catch (e) {}
+        if (typeof structuredClone === 'function') return structuredClone(obj);
+      } catch (_) {}
       return JSON.parse(JSON.stringify(obj));
-    }
-
-    function formatPeso(amount) {
-      const num = Number(amount) || 0;
-      return '₱' + num.toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function normalizeImageInputUrl(rawUrl) {
-      const trimmed = String(rawUrl || '').trim();
-      if (!trimmed) return '';
-      if (trimmed.startsWith('data:image/')) return trimmed;
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      if (trimmed.startsWith('/')) return trimmed;
-      return 'https://' + trimmed;
-    }
-
-    function getProductImageUrl(product) {
-      const raw = product && product.image ? String(product.image).trim() : '';
-      if (!raw) {
-        return 'https://placehold.co/300x200/e2e8f0/334155?text=Item';
-      }
-      return normalizeImageInputUrl(raw);
-    }
-
-    function handleProductImageFileChange(event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith('image/')) {
-        showToast('Please select a valid image file.', 'warning');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        const imgInput = document.getElementById('prod-image');
-        const previewEl = document.getElementById('prod-image-preview');
-        if (imgInput) imgInput.value = result;
-        if (previewEl) previewEl.src = result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearProductImageInput() {
-      const imgInput = document.getElementById('prod-image');
-      const fileInput = document.getElementById('prod-image-file');
-      const previewEl = document.getElementById('prod-image-preview');
-      if (imgInput) imgInput.value = '';
-      if (fileInput) fileInput.value = '';
-      if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
-    }
-
-    function getProductLowStockLimit(product) {
-      const custom = Number(product && product.lowStock);
-      if (Number.isFinite(custom) && custom >= 0) {
-        return custom;
-      }
-      return LOW_STOCK_THRESHOLD;
     }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneData(DEFAULT_STATE);
+        if (!raw) return cloneState(DEFAULT_STATE);
         const parsed = JSON.parse(raw);
         return {
-          ...cloneData(DEFAULT_STATE),
+          ...cloneState(DEFAULT_STATE),
           ...parsed,
+          branding: { ...cloneState(DEFAULT_STATE.branding), ...(parsed.branding || {}) },
+          products: Array.isArray(parsed.products) ? parsed.products : cloneState(DEFAULT_STATE.products),
           cart: Array.isArray(parsed.cart) ? parsed.cart : [],
-          products: Array.isArray(parsed.products) ? parsed.products : [],
           sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-          suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
-          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-          gcashLogs: Array.isArray(parsed.gcashLogs) ? parsed.gcashLogs : [],
-          reloadLogs: Array.isArray(parsed.reloadLogs) ? parsed.reloadLogs : [],
-          storeSettings: {
-            ...DEFAULT_SETTINGS,
-            ...(parsed.storeSettings || {})
-          }
+          customers: Array.isArray(parsed.customers) ? parsed.customers : cloneState(DEFAULT_STATE.customers),
+          utang: Array.isArray(parsed.utang) ? parsed.utang : cloneState(DEFAULT_STATE.utang),
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : cloneState(DEFAULT_STATE.expenses),
+          gcashTransactions: Array.isArray(parsed.gcashTransactions) ? parsed.gcashTransactions : cloneState(DEFAULT_STATE.gcashTransactions),
+          reloadTransactions: Array.isArray(parsed.reloadTransactions) ? parsed.reloadTransactions : cloneState(DEFAULT_STATE.reloadTransactions)
         };
       } catch (err) {
-        return cloneData(DEFAULT_STATE);
+        console.error('Failed to load state:', err);
+        return cloneState(DEFAULT_STATE);
       }
     }
 
@@ -530,57 +344,60 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
-        // Ignore storage quota errors
+        console.error('Failed to save state:', err);
+        showToast('Storage limit reached. Try removing large images.', 'error');
       }
+      updateStockAlertsUI();
     }
 
-    let appState = loadState();
-    let posCartBannerTimeout = null;
-    let posCartBannerText = '';
+    // =========================================================================
+    // HELPERS & FORMATTING
+    // =========================================================================
+    function formatPeso(num) {
+      const val = Number(num) || 0;
+      return '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
 
-    function showPosCartBanner(message) {
-      posCartBannerText = String(message || '');
-      const bannerEl = document.getElementById('pos-cart-banner');
-      const textEl = document.getElementById('pos-cart-banner-text');
-      if (bannerEl && textEl) {
-        textEl.textContent = posCartBannerText;
-        bannerEl.classList.remove('hidden');
-      }
-      if (posCartBannerTimeout) {
-        clearTimeout(posCartBannerTimeout);
-      }
-      posCartBannerTimeout = setTimeout(() => {
-        posCartBannerText = '';
-        const el = document.getElementById('pos-cart-banner');
-        if (el) el.classList.add('hidden');
-      }, 2400);
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeJsArg(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
 
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
-      const styles = {
+      const colorMap = {
         success: 'bg-emerald-600 text-white',
-        warning: 'bg-amber-500 text-slate-950',
         error: 'bg-rose-600 text-white',
         info: 'bg-slate-800 text-white'
       };
-      const toast = document.createElement('div');
-      toast.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto transition-opacity ${styles[type] || styles.info}`;
-      toast.textContent = String(message || '');
-      container.appendChild(toast);
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto transition-all ${colorMap[type] || colorMap.info}`;
+      el.textContent = message;
+      container.appendChild(el);
       setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 250);
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 220);
       }, 2600);
     }
 
-    function toggleSidebar(forceOpen = null) {
-      const sidebar = document.getElementById('app-sidebar');
+    function toggleSidebar(forceState) {
+      const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('sidebar-backdrop');
       if (!sidebar || !backdrop) return;
       const isClosed = sidebar.classList.contains('-translate-x-full');
-      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : isClosed;
       if (shouldOpen) {
         sidebar.classList.remove('-translate-x-full');
         backdrop.classList.remove('hidden');
@@ -590,998 +407,91 @@
       }
     }
 
+    function navigateTo(viewName) {
+      appState.activeView = viewName;
+      saveState();
+      toggleSidebar(false);
+      render();
+    }
+
     function applyStoreBranding() {
-      const settings = appState.storeSettings || DEFAULT_SETTINGS;
-      const storeName = settings.storeName || 'INFO SHOP';
-      const branchName = settings.branchName || 'Main Store';
-      const brandEl = document.getElementById('sidebar-brand-name');
-      const subEl = document.getElementById('header-store-subtitle');
-      if (brandEl) brandEl.textContent = storeName;
-      if (subEl) subEl.textContent = `${storeName} Cloud POS • Branch: ${branchName}`;
-      document.title = `${storeName} - Cloud POS & Retail Management`;
+      const { storeName, tagline, badgeText, accentColor } = appState.branding || {};
+      const nameEl = document.getElementById('brand-store-name');
+      const tagEl = document.getElementById('brand-tagline');
+      const badgeEl = document.getElementById('brand-badge');
+      if (nameEl) nameEl.textContent = storeName || 'SariPOS Store';
+      if (tagEl) tagEl.textContent = tagline || '';
+      if (badgeEl) {
+        badgeEl.textContent = (badgeText || (storeName || 'S')[0] || 'S').toUpperCase().slice(0, 2);
+        badgeEl.style.backgroundColor = accentColor || '#1976D2';
+      }
+      document.title = `${storeName || 'SariPOS'} — Store & POS Management`;
+    }
+
+    function getLowStockProducts() {
+      return (appState.products || []).filter(p => (Number(p.stock) || 0) <= (Number(p.lowStock) ?? 5));
     }
 
     function updateStockAlertsUI() {
       const badge = document.getElementById('stock-alert-badge');
-      const listEl = document.getElementById('stock-alerts-list');
-      const lowItems = (appState.products || []).filter(p => (Number(p.stock) || 0) <= getProductLowStockLimit(p));
+      if (!badge) return;
+      const count = getLowStockProducts().length;
+      badge.textContent = String(count);
+      badge.className = count > 0
+        ? 'px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold'
+        : 'px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold';
+    }
 
-      if (badge) {
-        if (lowItems.length > 0) {
-          badge.textContent = String(lowItems.length);
-          badge.classList.remove('hidden');
-          badge.classList.add('inline-flex');
-        } else {
-          badge.classList.add('hidden');
-          badge.classList.remove('inline-flex');
-        }
+    // =========================================================================
+    // PRODUCT IMAGE HELPERS & MODAL
+    // =========================================================================
+    function getProductImageUrl(prod) {
+      const img = (prod && prod.image ? String(prod.image) : '').trim();
+      if (!img) {
+        const label = encodeURIComponent((prod && prod.name ? prod.name : 'Item').slice(0, 14));
+        return `https://placehold.co/200x200/e2e8f0/475569?text=${label}`;
       }
-
-      if (listEl) {
-        if (lowItems.length === 0) {
-          listEl.innerHTML = `<div class="p-4 text-center text-slate-400">All product stocks are healthy.</div>`;
-        } else {
-          listEl.innerHTML = lowItems.map(p => `
-            <div class="px-4 py-2.5 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <p class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
-                <p class="text-[11px] text-slate-500">Alert limit: ${getProductLowStockLimit(p)}</p>
-              </div>
-              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[11px] shrink-0">
-                ${Number(p.stock) || 0} left
-              </span>
-            </div>
-          `).join('');
-        }
-      }
+      return img;
     }
 
-    function toggleStockAlertsDropdown(forceOpen = null) {
-      const dd = document.getElementById('stock-alerts-dropdown');
-      if (!dd) return;
-      const isHidden = dd.classList.contains('hidden');
-      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
-      dd.classList.toggle('hidden', !shouldOpen);
-    }
-
-    function navigateTo(routeId) {
-      appState.activeRoute = routeId || 'dashboard';
-      saveState();
-      toggleSidebar(false);
-      toggleStockAlertsDropdown(false);
-      render();
-    }
-
-    function renderSidebar() {
-      const navEl = document.getElementById('sidebar-nav');
-      if (!navEl) return;
-      navEl.innerHTML = NAV_ITEMS.map(item => {
-        const isActive = appState.activeRoute === item.id;
-        return `
-          <button
-            type="button"
-            onclick="navigateTo('${item.id}')"
-            class="w-full px-4 py-2.5 flex items-center gap-3.5 text-sm font-semibold transition text-left ${
-              isActive
-                ? 'bg-[#1976D2] text-white font-bold shadow-xs'
-                : 'text-slate-700 hover:bg-slate-100'
-            }"
-          >
-            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0" style="color: ${isActive ? '#FFFFFF' : item.iconColor};"></i>
-            <span class="truncate">${escapeHtml(item.label)}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function getActiveSalesForDate(dateStr) {
-      return (appState.sales || []).filter(s => !s.voided && (!dateStr || s.date === dateStr));
-    }
-
-    function renderDashboardView() {
-      const selectedDate = appState.dashboardDate || new Date().toISOString().slice(0, 10);
-      const daySales = getActiveSalesForDate(selectedDate);
-      const dayExpenses = (appState.expenses || []).filter(e => !selectedDate || e.date === selectedDate);
-      const dayGcash = (appState.gcashLogs || []).filter(g => !selectedDate || g.date === selectedDate);
-
-      const grossSales = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const totalExpenses = dayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      const gcashFees = dayGcash.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
-      const netProfit = grossSales + gcashFees - totalExpenses;
-
-      const recentSales = (appState.sales || []).slice(0, 8);
-
-      return `
-        <div class="space-y-5">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Overview</h2>
-              <p class="text-xs text-slate-500">Summary for <strong>${escapeHtml(selectedDate)}</strong></p>
-            </div>
-            <div class="flex items-center gap-2">
-              <label for="dash-date-input" class="text-xs font-semibold text-slate-600">Date:</label>
-              <input
-                type="date"
-                id="dash-date-input"
-                value="${escapeHtml(selectedDate)}"
-                onchange="changeDashboardDate(this.value)"
-                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold"
-              />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Gross Sales</p>
-              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(grossSales)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">${daySales.length} active sale(s)</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">GCash Service Fees</p>
-              <p class="text-2xl font-extrabold text-sky-600 mt-1">${formatPeso(gcashFees)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">${dayGcash.length} GCash log(s)</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Expenses</p>
-              <p class="text-2xl font-extrabold text-rose-600 mt-1">${formatPeso(totalExpenses)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">${dayExpenses.length} expense item(s)</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Net Cashflow</p>
-              <p class="text-2xl font-extrabold ${netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netProfit)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Sales + Fees - Expenses</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="font-bold text-slate-800 text-base">Recent Transactions</h3>
-              <button onclick="navigateTo('sales')" class="text-xs font-semibold text-[#1976D2] hover:underline">View All Sales</button>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3 px-4">Receipt</th>
-                    <th class="py-3 px-4">Method</th>
-                    <th class="py-3 px-4">Status</th>
-                    <th class="py-3 px-4 text-right">Total</th>
-                    <th class="py-3 px-4 text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-sm">
-                  ${recentSales.length === 0 ? `
-                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No transactions recorded yet.</td></tr>
-                  ` : recentSales.map(s => `
-                    <tr class="${s.voided ? 'bg-slate-50/70 text-slate-400 line-through' : 'hover:bg-slate-50/80'}">
-                      <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(s.id)}</td>
-                      <td class="py-3 px-4 text-xs">${escapeHtml(s.method || 'Cash')}</td>
-                      <td class="py-3 px-4 text-xs no-underline">
-                        ${s.voided
-                          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">Voided</span>`
-                          : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Completed</span>`
-                        }
-                      </td>
-                      <td class="py-3 px-4 text-right font-bold">${formatPeso(s.total)}</td>
-                      <td class="py-3 px-4 text-center no-underline">
-                        <div class="inline-flex items-center gap-1.5">
-                          <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Receipt</button>
-                          ${!s.voided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
-                        </div>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function changeDashboardDate(val) {
-      appState.dashboardDate = val || new Date().toISOString().slice(0, 10);
-      saveState();
-      render();
-    }
-
-    function renderPosView() {
-      const search = (appState.posSearch || '').trim().toLowerCase();
-      const activeCat = appState.posCategory || 'All';
-      const products = appState.products || [];
-
-      const categorySet = new Set(['All', 'Beverages', 'Snacks & Noodles', 'Canned Goods', 'Personal Care', 'Household', 'E-Load / Digital']);
-      products.forEach(p => {
-        if (p && p.category) categorySet.add(String(p.category));
-      });
-      const categories = Array.from(categorySet);
-
-      const filteredProducts = products.filter(p => {
-        const matchesCat = activeCat === 'All' || String(p.category || '') === activeCat;
-        if (!matchesCat) return false;
-        if (!search) return true;
-        const name = String(p.name || '').toLowerCase();
-        const sku = String(p.sku || '').toLowerCase();
-        return name.includes(search) || sku.includes(search);
-      });
-
-      const { subtotal, discountPct, total } = getCartTotals();
-
-      return `
-        <div class="space-y-4">
-          <div id="pos-cart-banner" class="${posCartBannerText ? '' : 'hidden '}bg-emerald-600 text-white rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0"></i>
-              <p id="pos-cart-banner-text" class="text-xs sm:text-sm font-bold truncate">${escapeHtml(posCartBannerText)}</p>
-            </div>
-            <button type="button" onclick="this.parentElement.classList.add('hidden'); posCartBannerText = '';" class="text-xs font-semibold text-emerald-100 hover:text-white shrink-0">
-              Dismiss
-            </button>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <!-- Left: Product Catalog -->
-          <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4">
-            <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
-              <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input
-                  type="text"
-                  value="${escapeHtml(appState.posSearch || '')}"
-                  oninput="updatePosSearch(this.value)"
-                  placeholder="Search product name or SKU..."
-                  class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1976D2]"
-                />
-              </div>
-              <button onclick="openProductModal()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1976D2] font-semibold text-xs sm:text-sm shrink-0">
-                + Add Product
-              </button>
-            </div>
-
-            <div class="flex gap-1.5 overflow-x-auto pb-1">
-              ${categories.map(cat => {
-                const active = activeCat === cat;
-                return `
-                  <button
-                    type="button"
-                    onclick="setPosCategory('${escapeHtml(cat)}')"
-                    class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-                      active ? 'bg-[#1976D2] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }"
-                  >${escapeHtml(cat)}</button>
-                `;
-              }).join('')}
-            </div>
-
-            ${filteredProducts.length === 0 ? `
-              <div class="py-12 text-center space-y-2">
-                <p class="text-sm font-semibold text-slate-500">No products found.</p>
-                <p class="text-xs text-slate-400">Click "+ Add Product" to add items to your store catalog.</p>
-              </div>
-            ` : `
-              <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
-                ${filteredProducts.map(p => {
-                  const stock = Number(p.stock) || 0;
-                  const outOfStock = stock <= 0;
-                  return `
-                    <button
-                      type="button"
-                      ${outOfStock ? 'disabled' : `onclick="addToCart('${escapeHtml(p.id)}')"`}
-                      class="group text-left bg-slate-50/70 hover:bg-blue-50/50 border border-slate-200/80 rounded-xl p-2.5 flex flex-col justify-between transition ${
-                        outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
-                      }"
-                    >
-                      <div>
-                        <div class="h-24 w-full bg-white rounded-lg border border-slate-100 flex items-center justify-center p-1.5 mb-2 overflow-hidden">
-                          <img
-                            src="${escapeHtml(getProductImageUrl(p))}"
-                            alt="${escapeHtml(p.name)}"
-                            onerror="this.onerror=null;this.src='https://placehold.co/300x200/e2e8f0/334155?text=Item';"
-                            class="max-h-full max-w-full object-contain"
-                          />
-                        </div>
-                        <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Stock: ${stock}</p>
-                      </div>
-                      <p class="font-extrabold text-[#1976D2] text-sm mt-2">${formatPeso(p.price)}</p>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            `}
-          </div>
-
-          <!-- Right: Cart Panel -->
-          <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
-                <i data-lucide="shopping-cart" class="w-4 h-4 text-[#1976D2]"></i>
-                <span>Current Order</span>
-              </h3>
-              ${(appState.cart || []).length > 0 ? `
-                <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
-              ` : ''}
-            </div>
-
-            <div class="space-y-2 max-h-72 overflow-y-auto">
-              ${(appState.cart || []).length === 0 ? `
-                <p class="text-xs text-slate-400 py-8 text-center">Cart is empty. Tap a product to add.</p>
-              ` : (appState.cart || []).map(item => `
-                <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
-                  <div class="min-w-0 flex-1">
-                    <p class="font-semibold text-xs text-slate-800 truncate">${escapeHtml(item.name)}</p>
-                    <p class="text-[11px] text-slate-500">${formatPeso(item.price)} each</p>
-                  </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="changeCartQty('${escapeHtml(item.id)}', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">-</button>
-                    <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
-                    <button onclick="changeCartQty('${escapeHtml(item.id)}', 1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">+</button>
-                  </div>
-                  <p class="text-xs font-extrabold text-slate-900 w-16 text-right">${formatPeso((Number(item.price) || 0) * (Number(item.qty) || 0))}</p>
-                </div>
-              `).join('')}
-            </div>
-
-            <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
-              <div class="flex justify-between text-slate-600">
-                <span>Subtotal</span>
-                <span class="font-semibold">${formatPeso(subtotal)}</span>
-              </div>
-              <div class="flex items-center justify-between text-slate-600">
-                <label for="pos-discount-input">Discount (%)</label>
-                <input
-                  type="number"
-                  id="pos-discount-input"
-                  min="0"
-                  max="100"
-                  value="${discountPct}"
-                  oninput="updatePosDiscount(this.value)"
-                  class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold"
-                />
-              </div>
-              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1 border-t border-slate-100">
-                <span>Total</span>
-                <span class="text-[#1976D2]">${formatPeso(total)}</span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onclick="openCheckoutModal()"
-              ${(appState.cart || []).length === 0 ? 'disabled' : ''}
-              class="w-full py-3 rounded-xl bg-[#1976D2] hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-xs transition"
-            >
-              Checkout (${formatPeso(total)})
-            </button>
-          </div>
-        </div>
-        </div>
-      `;
-    }
-
-    function updatePosSearch(val) {
-      appState.posSearch = val;
-      saveState();
-      const mainEl = document.getElementById('main-content');
-      if (mainEl) {
-        mainEl.innerHTML = renderPosView();
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-        const input = mainEl.querySelector('input[placeholder*="Search product"]');
-        if (input) {
-          input.focus();
-          const len = input.value.length;
-          input.setSelectionRange(len, len);
-        }
-      }
-    }
-
-    function setPosCategory(cat) {
-      appState.posCategory = cat;
-      saveState();
-      render();
-    }
-
-    function updatePosDiscount(val) {
-      const num = Number(val);
-      appState.posDiscountPercent = Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : 0;
-      saveState();
-      render();
-    }
-
-    function addToCart(productId) {
-      const prod = (appState.products || []).find(p => String(p.id) === String(productId));
-      if (!prod) return;
-      const stock = Number(prod.stock) || 0;
-      if (stock <= 0) {
-        showToast('Product is out of stock.', 'warning');
+    function updateProductImagePreview() {
+      const input = document.getElementById('prod-image');
+      const preview = document.getElementById('prod-image-preview');
+      if (!input || !preview) return;
+      const val = input.value.trim();
+      if (!val) {
+        preview.src = '';
+        preview.classList.add('hidden');
         return;
       }
-
-      const existing = (appState.cart || []).find(i => String(i.id) === String(productId));
-      if (existing) {
-        if (existing.qty + 1 > stock) {
-          showToast('Not enough stock available.', 'warning');
-          return;
-        }
-        existing.qty += 1;
-        showPosCartBanner(`${prod.name} added to cart (Qty: ${existing.qty})`);
-      } else {
-        appState.cart.push({
-          id: prod.id,
-          name: prod.name,
-          price: Number(prod.price) || 0,
-          cost: Number(prod.cost) || 0,
-          qty: 1
-        });
-        showPosCartBanner(`${prod.name} added to cart (Qty: 1)`);
-      }
-      saveState();
-      render();
-    }
-
-    function changeCartQty(productId, delta) {
-      const idx = (appState.cart || []).findIndex(i => String(i.id) === String(productId));
-      if (idx === -1) return;
-      const item = appState.cart[idx];
-      const prod = (appState.products || []).find(p => String(p.id) === String(productId));
-      const maxStock = prod ? (Number(prod.stock) || 0) : Infinity;
-
-      const nextQty = (Number(item.qty) || 0) + delta;
-      if (nextQty <= 0) {
-        appState.cart.splice(idx, 1);
-      } else if (nextQty > maxStock) {
-        showToast('Reached available stock limit.', 'warning');
-        return;
-      } else {
-        item.qty = nextQty;
-      }
-      saveState();
-      render();
-    }
-
-    function clearCart() {
-      appState.cart = [];
-      appState.posDiscountPercent = 0;
-      saveState();
-      render();
-    }
-
-    function getCartTotals() {
-      const subtotal = (appState.cart || []).reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
-      const discountPct = Math.max(0, Math.min(100, Number(appState.posDiscountPercent) || 0));
-      const discount = subtotal * (discountPct / 100);
-      const total = Math.max(0, subtotal - discount);
-      return { subtotal, discountPct, discount, total };
-    }
-
-    function openCheckoutModal() {
-      if (!(appState.cart || []).length) {
-        showToast('Your cart is empty.', 'warning');
-        return;
-      }
-      const { total } = getCartTotals();
-      document.getElementById('modal-total-due').textContent = formatPeso(total);
-      const cashInput = document.getElementById('cash-tendered-input');
-      cashInput.value = total.toFixed(2);
-      selectPaymentMethod(appState.paymentMethod || 'Cash');
-      calculateChange();
-      openModal('checkout-modal');
-    }
-
-    function selectPaymentMethod(method) {
-      appState.paymentMethod = method;
-      saveState();
-      document.querySelectorAll('.pay-method-btn').forEach(btn => {
-        const isSelected = btn.getAttribute('data-method') === method;
-        btn.classList.toggle('border-2', isSelected);
-        btn.classList.toggle('border-[#1976D2]', isSelected);
-        btn.classList.toggle('bg-blue-50', isSelected);
-        btn.classList.toggle('text-[#1976D2]', isSelected);
-      });
-      const cashSection = document.getElementById('cash-tendered-section');
-      if (cashSection) {
-        cashSection.classList.toggle('hidden', method !== 'Cash');
-      }
-      calculateChange();
-    }
-
-    function setExactCash() {
-      const { total } = getCartTotals();
-      const input = document.getElementById('cash-tendered-input');
-      if (input) input.value = total.toFixed(2);
-      calculateChange();
-    }
-
-    function addQuickCash(amount) {
-      const input = document.getElementById('cash-tendered-input');
-      if (!input) return;
-      const current = Number(input.value) || 0;
-      input.value = (current + amount).toFixed(2);
-      calculateChange();
-    }
-
-    function calculateChange() {
-      const { total } = getCartTotals();
-      const method = appState.paymentMethod || 'Cash';
-      const changeEl = document.getElementById('modal-change-amount');
-      if (!changeEl) return;
-
-      if (method !== 'Cash') {
-        changeEl.textContent = formatPeso(0);
-        return;
-      }
-      const tendered = Number(document.getElementById('cash-tendered-input').value) || 0;
-      const change = Math.max(0, tendered - total);
-      changeEl.textContent = formatPeso(change);
-    }
-
-    function processSale() {
-      if (!(appState.cart || []).length) return;
-      const { subtotal, discountPct, discount, total } = getCartTotals();
-      const method = appState.paymentMethod || 'Cash';
-      const tendered = method === 'Cash'
-        ? (Number(document.getElementById('cash-tendered-input').value) || 0)
-        : total;
-
-      if (method === 'Cash' && tendered < total) {
-        showToast('Amount tendered is less than total due.', 'error');
-        return;
-      }
-
-      const change = Math.max(0, tendered - total);
-      const saleRecord = {
-        id: 'RCPT-' + Date.now().toString().slice(-6),
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10),
-        timestamp: new Date().toLocaleString(),
-        items: cloneData(appState.cart),
-        subtotal,
-        discountPct,
-        discount,
-        total,
-        method,
-        tendered,
-        change
+      preview.src = val;
+      preview.classList.remove('hidden');
+      preview.onerror = () => {
+        preview.src = 'https://placehold.co/120x120/fee2e2/b91c1c?text=Invalid';
       };
-
-      saleRecord.items.forEach(item => {
-        const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
-        if (prod) {
-          prod.stock = Math.max(0, (Number(prod.stock) || 0) - (Number(item.qty) || 0));
-        }
-      });
-
-      appState.sales.unshift(saleRecord);
-      appState.cart = [];
-      appState.posDiscountPercent = 0;
-      saveState();
-
-      closeModal('checkout-modal');
-      showReceipt(saleRecord);
-      render();
-      showToast('Sale completed!', 'success');
     }
 
-    function showReceipt(sale) {
-      const container = document.getElementById('printable-receipt');
-      if (!container || !sale) return;
-      const settings = appState.storeSettings || DEFAULT_SETTINGS;
-
-      container.innerHTML = `
-        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
-          <p class="font-extrabold text-sm">${escapeHtml(settings.storeName)}</p>
-          <p class="text-[11px] text-slate-600">${escapeHtml(settings.branchName)}</p>
-          ${settings.address ? `<p class="text-[10px] text-slate-500">${escapeHtml(settings.address)}</p>` : ''}
-          <p class="text-[10px] text-slate-500 mt-1">${escapeHtml(sale.id)} • ${escapeHtml(sale.timestamp || sale.date)}</p>
-        </div>
-        <div class="space-y-1.5 border-b border-dashed border-slate-300 pb-2.5">
-          ${(sale.items || []).map(i => `
-            <div class="flex justify-between">
-              <span>${escapeHtml(i.name)} x${i.qty}</span>
-              <span>${formatPeso((Number(i.price) || 0) * (Number(i.qty) || 0))}</span>
-            </div>
-          `).join('')}
-        </div>
-        <div class="space-y-1">
-          <div class="flex justify-between"><span>Subtotal:</span><span>${formatPeso(sale.subtotal)}</span></div>
-          ${(sale.discount || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>Discount (${sale.discountPct}%):</span><span>-${formatPeso(sale.discount)}</span></div>` : ''}
-          <div class="flex justify-between font-bold text-sm"><span>TOTAL:</span><span>${formatPeso(sale.total)}</span></div>
-          <div class="flex justify-between"><span>Payment (${escapeHtml(sale.method)}):</span><span>${formatPeso(sale.tendered)}</span></div>
-          <div class="flex justify-between"><span>Change:</span><span>${formatPeso(sale.change)}</span></div>
-        </div>
-        <div class="text-center border-t border-dashed border-slate-300 pt-2.5 text-[11px] text-slate-600">
-          ${escapeHtml(settings.receiptFooter || 'Thank you for shopping!')}
-        </div>
-      `;
-      openModal('receipt-modal');
-    }
-
-    function viewSaleReceipt(saleId) {
-      const sale = (appState.sales || []).find(s => String(s.id) === String(saleId));
-      if (sale) showReceipt(sale);
-    }
-
-    function voidSaleTransaction(saleId) {
-      const sale = (appState.sales || []).find(s => String(s.id) === String(saleId));
-      if (!sale) return;
-      if (sale.voided) {
-        showToast('This transaction is already voided.', 'warning');
-        return;
+    function handleProductImageFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 450 * 1024) {
+        showToast('Image is large (>450KB). Consider a smaller photo or URL.', 'info');
       }
-
-      sale.voided = true;
-      sale.voidedAt = new Date().toLocaleString();
-
-      (sale.items || []).forEach(item => {
-        const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
-        if (prod) {
-          prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+      const reader = new FileReader();
+      reader.onload = () => {
+        const input = document.getElementById('prod-image');
+        if (input && typeof reader.result === 'string') {
+          input.value = reader.result;
+          updateProductImagePreview();
         }
-      });
-
-      saveState();
-      render();
-      showToast(`Transaction ${sale.id} voided and stock restored.`, 'success');
+      };
+      reader.readAsDataURL(file);
     }
 
-    function renderSalesView() {
-      const sales = appState.sales || [];
-      const activeTotal = sales.filter(s => !s.voided).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Sales History</h2>
-              <p class="text-xs text-slate-500">Active sales total: <strong>${formatPeso(activeTotal)}</strong></p>
-            </div>
-            <button onclick="navigateTo('pos')" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">
-              + New Sale
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Receipt</th>
-                  <th class="py-3 px-4">Date / Time</th>
-                  <th class="py-3 px-4">Method</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Total</th>
-                  <th class="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${sales.length === 0 ? `
-                  <tr><td colspan="6" class="py-8 text-center text-slate-400">No sales yet.</td></tr>
-                ` : sales.map(s => `
-                  <tr class="${s.voided ? 'bg-slate-50/70 text-slate-400 line-through' : 'hover:bg-slate-50/80'}">
-                    <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(s.id)}</td>
-                    <td class="py-3 px-4 text-xs">${escapeHtml(s.timestamp || s.date || '')}</td>
-                    <td class="py-3 px-4 text-xs">${escapeHtml(s.method || 'Cash')}</td>
-                    <td class="py-3 px-4 text-xs no-underline">
-                      ${s.voided
-                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">Voided</span>`
-                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Completed</span>`
-                      }
-                    </td>
-                    <td class="py-3 px-4 text-right font-bold">${formatPeso(s.total)}</td>
-                    <td class="py-3 px-4 text-center no-underline">
-                      <div class="inline-flex items-center gap-1.5">
-                        <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Receipt</button>
-                        ${!s.voided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
-                      </div>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderCustomersView() {
-      const customers = appState.customers || [];
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-          <div>
-            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customers</h2>
-            <p class="text-xs text-slate-500">Keep track of regular store customers.</p>
-          </div>
-          <form onsubmit="addCustomerEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input type="text" id="cust-name" required placeholder="Customer name" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="text" id="cust-phone" placeholder="Phone / Notes" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Customer</button>
-          </form>
-          <div class="divide-y divide-slate-100 text-sm">
-            ${customers.length === 0 ? `
-              <p class="py-6 text-center text-xs text-slate-400">No customers added yet.</p>
-            ` : customers.map(c => `
-              <div class="py-3 flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-800">${escapeHtml(c.name)}</p>
-                  ${c.phone ? `<p class="text-xs text-slate-500">${escapeHtml(c.phone)}</p>` : ''}
-                </div>
-                <button onclick="deleteCustomerEntry('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Remove</button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function addCustomerEntry(e) {
-      e.preventDefault();
-      const name = (document.getElementById('cust-name').value || '').trim();
-      const phone = (document.getElementById('cust-phone').value || '').trim();
-      if (!name) return;
-      appState.customers.unshift({ id: 'CUST-' + Date.now(), name, phone });
-      saveState();
-      render();
-      showToast('Customer added!', 'success');
-    }
-
-    function deleteCustomerEntry(id) {
-      appState.customers = (appState.customers || []).filter(c => String(c.id) !== String(id));
-      saveState();
-      render();
-    }
-
-    function renderUtangView() {
-      const list = appState.suppliers || [];
-      const totalUtang = list.reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Utang Ledger</h2>
-              <p class="text-xs text-slate-500">Total unpaid balance: <strong class="text-rose-600">${formatPeso(totalUtang)}</strong></p>
-            </div>
-          </div>
-          <form onsubmit="addUtangEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-            <input type="text" id="utang-name" required placeholder="Borrower name" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="number" id="utang-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="text" id="utang-note" placeholder="Date / Note" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Record Utang</button>
-          </form>
-          <div class="divide-y divide-slate-100 text-sm">
-            ${list.length === 0 ? `
-              <p class="py-6 text-center text-xs text-slate-400">No utang records yet.</p>
-            ` : list.map(u => `
-              <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-800">${escapeHtml(u.name)}</p>
-                  <p class="text-xs text-slate-500">${escapeHtml(u.note || u.date || '')}</p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="font-extrabold text-rose-600">${formatPeso(u.amount)}</span>
-                  <button onclick="settleUtangEntry('${escapeHtml(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Paid / Clear</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function addUtangEntry(e) {
-      e.preventDefault();
-      const name = (document.getElementById('utang-name').value || '').trim();
-      const amount = Math.max(0, Number(document.getElementById('utang-amount').value) || 0);
-      const note = (document.getElementById('utang-note').value || '').trim();
-      if (!name || amount <= 0) return;
-      appState.suppliers.unshift({
-        id: 'UTG-' + Date.now(),
-        name,
-        amount,
-        note,
-        date: new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      render();
-      showToast('Utang recorded!', 'success');
-    }
-
-    function settleUtangEntry(id) {
-      appState.suppliers = (appState.suppliers || []).filter(u => String(u.id) !== String(id));
-      saveState();
-      render();
-      showToast('Utang settled!', 'success');
-    }
-
-    function renderExpensesView() {
-      const expenses = appState.expenses || [];
-      const totalExp = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-          <div>
-            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Expenses</h2>
-            <p class="text-xs text-slate-500">Total expenses: <strong class="text-rose-600">${formatPeso(totalExp)}</strong></p>
-          </div>
-          <form onsubmit="addExpenseEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input type="text" id="exp-title" required placeholder="Expense description" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="number" id="exp-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Expense</button>
-          </form>
-          <div class="divide-y divide-slate-100 text-sm">
-            ${expenses.length === 0 ? `
-              <p class="py-6 text-center text-xs text-slate-400">No expenses logged yet.</p>
-            ` : expenses.map(exp => `
-              <div class="py-3 flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-800">${escapeHtml(exp.title)}</p>
-                  <p class="text-xs text-slate-400">${escapeHtml(exp.date || '')}</p>
-                </div>
-                <div class="flex items-center gap-3">
-                  <span class="font-extrabold text-rose-600">${formatPeso(exp.amount)}</span>
-                  <button onclick="deleteExpenseEntry('${escapeHtml(exp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function addExpenseEntry(e) {
-      e.preventDefault();
-      const title = (document.getElementById('exp-title').value || '').trim();
-      const amount = Math.max(0, Number(document.getElementById('exp-amount').value) || 0);
-      if (!title || amount <= 0) return;
-      appState.expenses.unshift({
-        id: 'EXP-' + Date.now(),
-        title,
-        amount,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      render();
-      showToast('Expense added!', 'success');
-    }
-
-    function deleteExpenseEntry(id) {
-      appState.expenses = (appState.expenses || []).filter(e => String(e.id) !== String(id));
-      saveState();
-      render();
-    }
-
-    function renderGcashView() {
-      const logs = appState.gcashLogs || [];
-      const totalAmount = logs.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
-      const totalFee = logs.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
-      return `
-        <div class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total GCash Volume</p>
-              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalAmount)}</p>
-            </div>
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Service Fee</p>
-              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalFee)}</p>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-            <h2 class="font-bold text-slate-800 text-base sm:text-lg">GCash Transactions</h2>
-            <form onsubmit="addGcashEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
-              <input type="text" id="gcash-desc" required placeholder="Type / Reference (e.g. Cash In)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              <input type="number" id="gcash-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              <input type="number" id="gcash-fee" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-              <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Log</button>
-            </form>
-            <div class="divide-y divide-slate-100 text-sm">
-              ${logs.length === 0 ? `
-                <p class="py-6 text-center text-xs text-slate-400">No GCash transactions yet.</p>
-              ` : logs.map(g => `
-                <div class="py-3 flex items-center justify-between gap-2">
-                  <div>
-                    <p class="font-bold text-slate-800">${escapeHtml(g.desc)}</p>
-                    <p class="text-xs text-slate-400">${escapeHtml(g.date || '')}</p>
-                  </div>
-                  <div class="text-right">
-                    <p class="font-extrabold text-slate-900">${formatPeso(g.amount)}</p>
-                    <p class="text-xs font-semibold text-emerald-600">Fee: ${formatPeso(g.fee || 0)}</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function addGcashEntry(e) {
-      e.preventDefault();
-      const desc = (document.getElementById('gcash-desc').value || '').trim();
-      const amount = Math.max(0, Number(document.getElementById('gcash-amount').value) || 0);
-      const fee = Math.max(0, Number(document.getElementById('gcash-fee').value) || 0);
-      if (!desc || amount <= 0) return;
-      appState.gcashLogs.unshift({
-        id: 'GCS-' + Date.now(),
-        desc,
-        amount,
-        fee,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      render();
-      showToast('GCash log added!', 'success');
-    }
-
-    function renderReloadView() {
-      const logs = appState.reloadLogs || [];
-      const totalReload = logs.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
-          <div>
-            <h2 class="font-bold text-slate-800 text-base sm:text-lg">E-Load / Reload Logs</h2>
-            <p class="text-xs text-slate-500">Total reload amount: <strong>${formatPeso(totalReload)}</strong></p>
-          </div>
-          <form onsubmit="addReloadEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input type="text" id="reload-number" required placeholder="Mobile number / Network" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input type="number" id="reload-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Reload</button>
-          </form>
-          <div class="divide-y divide-slate-100 text-sm">
-            ${logs.length === 0 ? `
-              <p class="py-6 text-center text-xs text-slate-400">No reload logs yet.</p>
-            ` : logs.map(r => `
-              <div class="py-3 flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-800">${escapeHtml(r.number)}</p>
-                  <p class="text-xs text-slate-400">${escapeHtml(r.date || '')}</p>
-                </div>
-                <span class="font-extrabold text-[#1976D2]">${formatPeso(r.amount)}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function addReloadEntry(e) {
-      e.preventDefault();
-      const number = (document.getElementById('reload-number').value || '').trim();
-      const amount = Math.max(0, Number(document.getElementById('reload-amount').value) || 0);
-      if (!number || amount <= 0) return;
-      appState.reloadLogs.unshift({
-        id: 'RLD-' + Date.now(),
-        number,
-        amount,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      render();
-      showToast('Reload logged!', 'success');
-    }
-
-    function renderReportsView() {
-      const activeSales = (appState.sales || []).filter(s => !s.voided);
-      const totalSales = activeSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const totalExpenses = (appState.expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      const totalGcashFees = (appState.gcashLogs || []).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
-      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
-
-      return `
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time Active Sales</p>
-            <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalSales)}</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time GCash Fees</p>
-            <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalGcashFees)}</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time Expenses</p>
-            <p class="text-2xl font-extrabold text-rose-600 mt-1">${formatPeso(totalExpenses)}</p>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
-            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Unpaid Utang</p>
-            <p class="text-2xl font-extrabold text-amber-600 mt-1">${formatPeso(totalUtang)}</p>
-          </div>
-        </div>
-      `;
+    function clearProductImageInput() {
+      const input = document.getElementById('prod-image');
+      if (input) input.value = '';
+      updateProductImagePreview();
     }
 
     function ensureCategoryOption(categoryName) {
@@ -1596,56 +506,34 @@
       }
     }
 
-    function toggleAddCategoryInput() {
-      const box = document.getElementById('new-category-box');
-      const input = document.getElementById('new-category-input');
-      if (!box) return;
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden') && input) {
-        input.focus();
-      }
-    }
-
-    function addNewProductCategory() {
-      const input = document.getElementById('new-category-input');
+    function addCustomCategoryPrompt() {
+      const name = prompt('Enter new category name:');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      ensureCategoryOption(clean);
       const select = document.getElementById('prod-category');
-      const box = document.getElementById('new-category-box');
-      if (!input || !select) return;
-
-      const catName = input.value.trim();
-      if (!catName) {
-        showToast('Please enter a category name first.', 'warning');
-        input.focus();
-        return;
-      }
-
-      ensureCategoryOption(catName);
-      select.value = catName;
-      input.value = '';
-      if (box) box.classList.add('hidden');
-      showToast(`Category "${catName}" added!`, 'success');
+      if (select) select.value = clean;
+      showToast(`Category "${clean}" added.`, 'success');
     }
 
     function openProductModal(productId = null) {
+      const modal = document.getElementById('product-modal');
       const titleEl = document.getElementById('product-modal-title');
       const idEl = document.getElementById('prod-id');
       const nameEl = document.getElementById('prod-name');
       const skuEl = document.getElementById('prod-sku');
       const catEl = document.getElementById('prod-category');
+      const sellingMethodEl = document.getElementById('prod-selling-method');
       const costEl = document.getElementById('prod-cost');
       const priceEl = document.getElementById('prod-price');
       const stockEl = document.getElementById('prod-stock');
-      const lowStockEl = document.getElementById('prod-low-stock');
+      const lowEl = document.getElementById('prod-low-stock');
       const imgEl = document.getElementById('prod-image');
-      const fileEl = document.getElementById('prod-image-file');
-      const previewEl = document.getElementById('prod-image-preview');
 
-      const box = document.getElementById('new-category-box');
-      if (box) box.classList.add('hidden');
-      if (fileEl) fileEl.value = '';
+      if (!modal) return;
 
       if (productId) {
-        const prod = (appState.products || []).find(p => String(p.id) === String(productId));
+        const prod = appState.products.find(p => p.id === productId);
         if (!prod) return;
         titleEl.textContent = 'Edit Product';
         idEl.value = prod.id;
@@ -1653,62 +541,66 @@
         skuEl.value = prod.sku || '';
         ensureCategoryOption(prod.category || 'Beverages');
         catEl.value = prod.category || 'Beverages';
+        if (sellingMethodEl) sellingMethodEl.value = prod.sellingMethod || 'Per Piece';
         costEl.value = Number(prod.cost) || 0;
         priceEl.value = Number(prod.price) || 0;
         stockEl.value = Number(prod.stock) || 0;
-        lowStockEl.value = getProductLowStockLimit(prod);
+        lowEl.value = Number(prod.lowStock) ?? 5;
         imgEl.value = prod.image || '';
-        if (previewEl) previewEl.src = getProductImageUrl(prod);
       } else {
-        titleEl.textContent = 'Add New Product';
+        titleEl.textContent = 'Add Product';
         idEl.value = '';
         nameEl.value = '';
         skuEl.value = '';
         catEl.value = 'Beverages';
+        if (sellingMethodEl) sellingMethodEl.value = 'Per Piece';
         costEl.value = '0';
         priceEl.value = '0';
-        stockEl.value = '0';
-        lowStockEl.value = String(LOW_STOCK_THRESHOLD);
+        stockEl.value = '10';
+        lowEl.value = '5';
         imgEl.value = '';
-        if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
       }
 
-      if (imgEl) {
-        imgEl.oninput = () => {
-          if (previewEl) {
-            previewEl.src = normalizeImageInputUrl(imgEl.value) || 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
-          }
-        };
-      }
-
-      openModal('product-modal');
+      updateProductImagePreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      nameEl.focus();
     }
 
-    function saveProductForm(e) {
-      e.preventDefault();
+    function closeProductModal() {
+      const modal = document.getElementById('product-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveProductFromModal(event) {
+      event.preventDefault();
       const idVal = document.getElementById('prod-id').value.trim();
       const nameVal = document.getElementById('prod-name').value.trim();
       const skuVal = document.getElementById('prod-sku').value.trim();
       const catVal = document.getElementById('prod-category').value;
+      const sellingMethodVal = (document.getElementById('prod-selling-method')?.value || 'Per Piece').trim();
       const costVal = Math.max(0, Number(document.getElementById('prod-cost').value) || 0);
       const priceVal = Math.max(0, Number(document.getElementById('prod-price').value) || 0);
       const stockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-stock').value) || 0));
-      const lowStockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-low-stock').value) || 0));
-      const imgVal = normalizeImageInputUrl(document.getElementById('prod-image').value);
+      const lowStockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-low-stock').value) ?? 5));
+      const imgVal = document.getElementById('prod-image').value.trim();
 
       if (!nameVal) {
-        showToast('Product name is required.', 'warning');
+        showToast('Please enter a product name.', 'error');
         return;
       }
 
       if (idVal) {
-        const idx = (appState.products || []).findIndex(p => String(p.id) === idVal);
+        const idx = appState.products.findIndex(p => p.id === idVal);
         if (idx !== -1) {
           appState.products[idx] = {
             ...appState.products[idx],
             name: nameVal,
             sku: skuVal,
             category: catVal,
+            sellingMethod: sellingMethodVal,
             cost: costVal,
             price: priceVal,
             stock: stockVal,
@@ -1723,6 +615,7 @@
           name: nameVal,
           sku: skuVal,
           category: catVal,
+          sellingMethod: sellingMethodVal,
           cost: costVal,
           price: priceVal,
           stock: stockVal,
@@ -1733,113 +626,237 @@
       }
 
       saveState();
-      closeModal('product-modal');
+      closeProductModal();
       render();
     }
 
     function deleteProduct(productId) {
-      appState.products = (appState.products || []).filter(p => String(p.id) !== String(productId));
+      appState.products = appState.products.filter(p => p.id !== productId);
+      appState.cart = appState.cart.filter(c => c.id !== productId);
       saveState();
       showToast('Product deleted.', 'info');
       render();
     }
 
-    function renderProductsTableView(isInventoryMode = false) {
-      const products = appState.products || [];
-      const totalStockValue = products.reduce((sum, p) => {
-        const stock = Number(p.stock) || 0;
-        const price = Number(p.price) || 0;
-        return sum + (stock * price);
+    // =========================================================================
+    // SIDEBAR & NAVIGATION RENDERING
+    // =========================================================================
+    const NAV_ITEMS = [
+      {
+        id: 'dashboard',
+        label: 'Dashboard',
+        icon: '<svg class="w-4 h-4 shrink-0 text-blue-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>'
+      },
+      {
+        id: 'pos',
+        label: 'POS Register',
+        icon: '<svg class="w-4 h-4 shrink-0 text-emerald-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>'
+      },
+      {
+        id: 'products',
+        label: 'Products',
+        icon: '<svg class="w-4 h-4 shrink-0 text-indigo-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>'
+      },
+      {
+        id: 'sales',
+        label: 'Sales',
+        icon: '<svg class="w-4 h-4 shrink-0 text-teal-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>'
+      },
+      {
+        id: 'customers',
+        label: 'Customers',
+        icon: '<svg class="w-4 h-4 shrink-0 text-cyan-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>'
+      },
+      {
+        id: 'utang',
+        label: 'Utang',
+        icon: '<svg class="w-4 h-4 shrink-0 text-amber-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>'
+      },
+      {
+        id: 'expenses',
+        label: 'Expenses',
+        icon: '<svg class="w-4 h-4 shrink-0 text-rose-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>'
+      },
+      {
+        id: 'gcash',
+        label: 'GCash',
+        icon: '<svg class="w-4 h-4 shrink-0 text-sky-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>'
+      },
+      {
+        id: 'reload',
+        label: 'E-Load',
+        icon: '<svg class="w-4 h-4 shrink-0 text-violet-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>'
+      },
+      {
+        id: 'inventory',
+        label: 'Inventory',
+        icon: '<svg class="w-4 h-4 shrink-0 text-orange-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>'
+      },
+      {
+        id: 'reports',
+        label: 'Reports',
+        icon: '<svg class="w-4 h-4 shrink-0 text-fuchsia-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>'
+      },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: '<svg class="w-4 h-4 shrink-0 text-slate-600 group-[.is-active]:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>'
+      }
+    ];
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      if (!nav) return;
+      nav.innerHTML = NAV_ITEMS.map(item => {
+        const active = appState.activeView === item.id;
+        return `
+          <button
+            onclick="navigateTo('${item.id}')"
+            class="group ${active ? 'is-active' : ''} w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2.5 ${
+              active
+                ? 'bg-[#1976D2] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }"
+          >
+            ${item.icon}
+            <span>${escapeHtml(item.label)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // COMPUTATIONS
+    // =========================================================================
+    function getActiveSales() {
+      return (appState.sales || []).filter(s => s.status !== 'voided');
+    }
+
+    function getTotalSalesAmount() {
+      return getActiveSales().reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+    }
+
+    function getTotalSalesProfit() {
+      return getActiveSales().reduce((sum, s) => {
+        const itemsProfit = (s.items || []).reduce((pSum, item) => {
+          const profitPerUnit = (Number(item.price) || 0) - (Number(item.cost) || 0);
+          return pSum + profitPerUnit * (Number(item.qty) || 0);
+        }, 0);
+        return sum + itemsProfit;
       }, 0);
-      const totalExpectedProfit = products.reduce((sum, p) => {
-        const stock = Number(p.stock) || 0;
-        const cost = Number(p.cost) || 0;
-        const price = Number(p.price) || 0;
-        return sum + ((price - cost) * stock);
-      }, 0);
+    }
+
+    function getTotalUtang() {
+      return (appState.utang || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+    }
+
+    function getTotalExpenses() {
+      return (appState.expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    }
+
+    function getTotalGcashFees() {
+      return (appState.gcashTransactions || []).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+    }
+
+    function getTotalReloadFees() {
+      return (appState.reloadTransactions || []).reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+    }
+
+    function getNetCashflow() {
+      const productProfit = getTotalSalesProfit();
+      const gcashFees = getTotalGcashFees();
+      const expensesTotal = getTotalExpenses();
+      return productProfit + gcashFees - expensesTotal;
+    }
+
+    // =========================================================================
+    // VIEWS
+    // =========================================================================
+    function renderDashboardView() {
+      const grossSales = getTotalSalesAmount();
+      const gcashFees = getTotalGcashFees();
+      const productProfit = getTotalSalesProfit();
+      const netCashflow = getNetCashflow();
+      const expensesTotal = getTotalExpenses();
+
+      const recentSales = [...(appState.sales || [])].slice(0, 6);
 
       return `
-        <div class="space-y-4">
-          ${isInventoryMode ? `
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex items-center justify-between gap-3">
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Inventory Price (Stock Value)</p>
-                  <p class="text-2xl sm:text-3xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalStockValue)}</p>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1976D2] flex items-center justify-center shrink-0">
-                  <i data-lucide="layers" class="w-5 h-5"></i>
-                </div>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex items-center justify-between gap-3">
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Expected Profit (Tutubuin)</p>
-                  <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalExpectedProfit)}</p>
-                </div>
-                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                  <i data-lucide="trending-up" class="w-5 h-5"></i>
-                </div>
-              </div>
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dashboard</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Overview of gross sales, GCash service fees, and net cashflow.</p>
             </div>
-          ` : ''}
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 class="font-bold text-slate-800 text-base sm:text-lg">${isInventoryMode ? 'Inventory & Stock Levels' : 'Product Catalog'}</h2>
-                <p class="text-xs text-slate-500">Total items: <strong>${products.length}</strong></p>
+            <div class="flex items-center gap-2">
+              <button onclick="navigateTo('pos')" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm">+ New Sale</button>
+              <button onclick="openProductModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">+ Product</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold text-slate-500">Gross Sales</p>
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z" /></svg>
               </div>
-              <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">
-                + Add Product
-              </button>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(grossSales)}</p>
+              <p class="text-xs text-slate-400 mt-1">${getActiveSales().length} active transactions</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold text-slate-500">GCash Service Fee</p>
+                <svg class="w-4 h-4 text-[#1976D2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+              </div>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(gcashFees)}</p>
+              <p class="text-xs text-slate-400 mt-1">${(appState.gcashTransactions || []).length} GCash entries</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-semibold text-slate-500">Net Cashflow</p>
+                <svg class="w-4 h-4 ${netCashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+              </div>
+              <p class="text-2xl font-extrabold ${netCashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netCashflow)}</p>
+              <p class="text-xs text-slate-400 mt-1">Profit: ${formatPeso(productProfit)} + GCash Fee: ${formatPeso(gcashFees)}${expensesTotal > 0 ? ` • Exp: -${formatPeso(expensesTotal)}` : ''}</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Recent Transactions</h3>
+              <button onclick="navigateTo('sales')" class="text-xs font-semibold text-[#1976D2] hover:underline">View All</button>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3 px-4">Product</th>
-                    <th class="py-3 px-4">Category</th>
-                    <th class="py-3 px-4 text-right">Price</th>
-                    <th class="py-3 px-4 text-center">Stock</th>
-                    <th class="py-3 px-4 text-center">Low Alert</th>
-                    <th class="py-3 px-4 text-center">Actions</th>
+                    <th class="py-3 px-4">ID</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Payment</th>
+                    <th class="py-3 px-4 text-right">Total</th>
+                    <th class="py-3 px-4 text-center">Status</th>
+                    <th class="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
-                  ${products.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
-                  ` : products.map(p => {
-                    const stock = Number(p.stock) || 0;
-                    const lowLimit = getProductLowStockLimit(p);
-                    const isLow = stock <= lowLimit;
+                  ${recentSales.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
+                  ` : recentSales.map(s => {
+                    const isVoid = s.status === 'voided';
                     return `
-                      <tr class="hover:bg-slate-50/80">
-                        <td class="py-3 px-4">
-                          <div class="flex items-center gap-3">
-                            <img
-                              src="${escapeHtml(getProductImageUrl(p))}"
-                              alt="${escapeHtml(p.name)}"
-                              onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=Item';"
-                              class="w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
-                            />
-                            <div>
-                              <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
-                              ${p.sku ? `<p class="text-[11px] text-slate-400 font-mono">${escapeHtml(p.sku)}</p>` : ''}
-                            </div>
-                          </div>
-                        </td>
-                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
-                        <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
+                      <tr class="${isVoid ? 'bg-slate-50/70 text-slate-400' : 'hover:bg-slate-50'}">
+                        <td class="py-3 px-4 font-mono text-xs">${escapeHtml(s.id)}</td>
+                        <td class="py-3 px-4 font-medium">${escapeHtml(s.customer || 'Walk-in')}</td>
+                        <td class="py-3 px-4 text-xs">${escapeHtml(s.paymentMethod || 'Cash')}</td>
+                        <td class="py-3 px-4 text-right font-bold ${isVoid ? 'line-through' : ''}">${formatPeso(s.total)}</td>
                         <td class="py-3 px-4 text-center">
-                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-                            ${stock}
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isVoid ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                            ${isVoid ? 'VOIDED' : 'PAID'}
                           </span>
                         </td>
-                        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${lowLimit}</td>
-                        <td class="py-3 px-4 text-center">
-                          <div class="inline-flex items-center gap-1.5">
-                            <button onclick="openProductModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Edit</button>
-                            <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                          </div>
+                        <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+                          <button onclick="openReceiptModal('${escapeJsArg(s.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">Receipt</button>
+                          ${!isVoid ? `<button onclick="voidSaleTransaction('${escapeJsArg(s.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Void</button>` : ''}
                         </td>
                       </tr>
                     `;
@@ -1852,210 +869,1099 @@
       `;
     }
 
-    function renderSettingsView() {
-      const s = appState.storeSettings || DEFAULT_SETTINGS;
+    function addToCart(productId) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return;
+      const stock = Number(prod.stock) || 0;
+      if (stock <= 0) {
+        showToast(`${prod.name} is out of stock!`, 'error');
+        return;
+      }
+
+      const existing = appState.cart.find(c => c.id === productId);
+      if (existing) {
+        if (existing.qty >= stock) {
+          showToast(`Max available stock for ${prod.name} is ${stock}.`, 'error');
+          return;
+        }
+        existing.qty += 1;
+        appState.posCartBanner = `${prod.name} updated in cart (Qty: ${existing.qty}).`;
+      } else {
+        appState.cart.push({
+          id: prod.id,
+          name: prod.name,
+          price: Number(prod.price) || 0,
+          cost: Number(prod.cost) || 0,
+          sellingMethod: prod.sellingMethod || 'Per Piece',
+          qty: 1
+        });
+        appState.posCartBanner = `${prod.name} added to cart (Qty: 1).`;
+      }
+
+      saveState();
+      render();
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = appState.cart.findIndex(c => c.id === productId);
+      if (idx === -1) return;
+      const prod = appState.products.find(p => p.id === productId);
+      const maxStock = prod ? (Number(prod.stock) || 0) : 9999;
+      const nextQty = appState.cart[idx].qty + delta;
+
+      if (nextQty <= 0) {
+        appState.cart.splice(idx, 1);
+        appState.posCartBanner = `Removed item from cart.`;
+      } else if (nextQty > maxStock) {
+        showToast(`Only ${maxStock} in stock.`, 'error');
+        return;
+      } else {
+        appState.cart[idx].qty = nextQty;
+        appState.posCartBanner = `${appState.cart[idx].name} quantity: ${nextQty}.`;
+      }
+
+      saveState();
+      render();
+    }
+
+    function clearCart() {
+      appState.cart = [];
+      appState.posCartBanner = null;
+      saveState();
+      render();
+    }
+
+    function checkoutCart(event) {
+      event.preventDefault();
+      if (!appState.cart.length) {
+        showToast('Cart is empty.', 'error');
+        return;
+      }
+
+      const customerName = (document.getElementById('pos-customer')?.value || 'Walk-in').trim() || 'Walk-in';
+      const paymentMethod = document.getElementById('pos-payment')?.value || 'Cash';
+      const cashReceived = Number(document.getElementById('pos-cash-received')?.value) || 0;
+
+      const total = appState.cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+
+      if (paymentMethod === 'Cash' && cashReceived > 0 && cashReceived < total) {
+        showToast('Cash received is less than total amount.', 'error');
+        return;
+      }
+
+      // Deduct stock
+      appState.cart.forEach(cartItem => {
+        const prod = appState.products.find(p => p.id === cartItem.id);
+        if (prod) {
+          prod.stock = Math.max(0, (Number(prod.stock) || 0) - (Number(cartItem.qty) || 0));
+        }
+      });
+
+      const saleId = 'SALE-' + Date.now().toString().slice(-6);
+      const change = paymentMethod === 'Cash' && cashReceived > 0 ? Math.max(0, cashReceived - total) : 0;
+
+      const saleRecord = {
+        id: saleId,
+        customer: customerName,
+        paymentMethod,
+        total,
+        cashReceived: paymentMethod === 'Cash' ? (cashReceived || total) : total,
+        change,
+        status: 'completed',
+        date: new Date().toLocaleString(),
+        items: cloneState(appState.cart)
+      };
+
+      appState.sales.unshift(saleRecord);
+
+      if (paymentMethod === 'Utang') {
+        appState.utang.unshift({
+          id: 'UTG-' + Date.now().toString().slice(-6),
+          customerName,
+          amount: total,
+          note: `POS Sale (${saleId})`,
+          date: new Date().toLocaleDateString()
+        });
+      }
+
+      appState.cart = [];
+      appState.posCartBanner = null;
+      saveState();
+      showToast(`Sale ${saleId} completed!`, 'success');
+      render();
+      openReceiptModal(saleId);
+    }
+
+    function voidSaleTransaction(saleId) {
+      const sale = appState.sales.find(s => s.id === saleId);
+      if (!sale || sale.status === 'voided') return;
+      sale.status = 'voided';
+      (sale.items || []).forEach(item => {
+        const prod = appState.products.find(p => p.id === item.id);
+        if (prod) {
+          prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+        }
+      });
+      saveState();
+      showToast(`Transaction ${saleId} voided & stock restored.`, 'info');
+      render();
+    }
+
+    function openReceiptModal(saleId) {
+      const sale = appState.sales.find(s => s.id === saleId);
+      const modal = document.getElementById('receipt-modal');
+      const body = document.getElementById('receipt-body');
+      if (!sale || !modal || !body) return;
+
+      const isVoid = sale.status === 'voided';
+      body.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-3">
+          <p class="font-extrabold text-base text-slate-900">${escapeHtml(appState.branding.storeName)}</p>
+          <p class="text-xs text-slate-500">${escapeHtml(sale.date)}</p>
+          <p class="text-xs font-mono text-slate-600 mt-1">${escapeHtml(sale.id)}</p>
+          ${isVoid ? `<span class="inline-block mt-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">VOIDED</span>` : ''}
+        </div>
+        <div class="flex justify-between text-xs text-slate-600">
+          <span>Customer: <strong>${escapeHtml(sale.customer)}</strong></span>
+          <span>Payment: <strong>${escapeHtml(sale.paymentMethod)}</strong></span>
+        </div>
+        <div class="divide-y divide-slate-100 border-y border-slate-200 py-2">
+          ${(sale.items || []).map(it => `
+            <div class="py-1.5 flex justify-between items-center text-xs">
+              <div>
+                <p class="font-semibold text-slate-800">${escapeHtml(it.name)}</p>
+                <p class="text-slate-400">${it.qty} × ${formatPeso(it.price)} (${escapeHtml(it.sellingMethod || 'Per Piece')})</p>
+              </div>
+              <p class="font-bold text-slate-800">${formatPeso((it.qty || 0) * (it.price || 0))}</p>
+            </div>
+          `).join('')}
+        </div>
+        <div class="space-y-1 text-sm">
+          <div class="flex justify-between font-extrabold text-slate-900">
+            <span>Total</span>
+            <span>${formatPeso(sale.total)}</span>
+          </div>
+          ${sale.paymentMethod === 'Cash' ? `
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Cash Received</span>
+              <span>${formatPeso(sale.cashReceived)}</span>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600">
+              <span>Change</span>
+              <span>${formatPeso(sale.change)}</span>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeReceiptModal() {
+      const modal = document.getElementById('receipt-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderPosView() {
+      const categories = ['All', ...Array.from(new Set((appState.products || []).map(p => p.category || 'General')))];
+      const searchLower = (appState.posSearch || '').toLowerCase();
+
+      const filtered = (appState.products || []).filter(p => {
+        const matchCat = appState.posCategory === 'All' || (p.category || 'General') === appState.posCategory;
+        const matchSearch = !searchLower ||
+          (p.name || '').toLowerCase().includes(searchLower) ||
+          (p.sku || '').toLowerCase().includes(searchLower);
+        return matchCat && matchSearch;
+      });
+
+      const cartSubtotal = (appState.cart || []).reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+
+      const bannerHtml = appState.posCartBanner ? `
+        <div class="px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+          <span>${escapeHtml(appState.posCartBanner)}</span>
+          <button onclick="dismissPosCartBanner()" class="text-blue-600 hover:text-blue-900 text-xs font-bold">✕</button>
+        </div>
+      ` : '';
+
       return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 max-w-2xl space-y-6">
-          <form onsubmit="saveStoreSettings(event)" class="space-y-4">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Settings</h2>
-              <p class="text-xs text-slate-500">Customize your store name, branch, and receipt details.</p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Store Name</label>
-                <input type="text" id="set-store-name" value="${escapeHtml(s.storeName || 'INFO SHOP')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div class="space-y-4">
+          ${bannerHtml}
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+            <!-- Left: Product Catalog -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  id="pos-search-input"
+                  type="text"
+                  value="${escapeHtml(appState.posSearch || '')}"
+                  oninput="handlePosSearchInput(this.value)"
+                  placeholder="Search product name or SKU..."
+                  class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
+                />
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Branch Name</label>
-                <input type="text" id="set-branch-name" value="${escapeHtml(s.branchName || 'Main Store')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+                ${categories.map(cat => {
+                  const active = appState.posCategory === cat;
+                  return `
+                    <button
+                      onclick="setPosCategory('${escapeJsArg(cat)}')"
+                      class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                        active ? 'bg-[#1976D2] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }"
+                    >${escapeHtml(cat)}</button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${filtered.length === 0 ? `
+                  <div class="col-span-full py-10 text-center text-slate-400 text-sm">No matching products found.</div>
+                ` : filtered.map(p => {
+                  const stock = Number(p.stock) || 0;
+                  const out = stock <= 0;
+                  return `
+                    <button
+                      type="button"
+                      ${out ? 'disabled' : `onclick="addToCart('${escapeJsArg(p.id)}')"`}
+                      class="text-left p-3 rounded-2xl border ${out ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed' : 'border-slate-200 hover:border-[#1976D2] bg-white hover:shadow-sm active:scale-[0.99]'} transition flex flex-col justify-between"
+                    >
+                      <div>
+                        <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=Item'" class="w-full h-24 object-cover rounded-xl mb-2.5 bg-slate-100" />
+                        <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(p.sellingMethod || 'Per Piece')} • Stock: ${stock}</p>
+                      </div>
+                      <p class="font-extrabold text-[#1976D2] text-sm mt-2">${formatPeso(p.price)}</p>
+                    </button>
+                  `;
+                }).join('')}
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
-              <input type="text" id="set-address" value="${escapeHtml(s.address || '')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            </div>
+            <!-- Right: Cart & Checkout -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="font-bold text-slate-900 text-base">Current Cart (${appState.cart.length})</h3>
+                ${appState.cart.length > 0 ? `<button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>` : ''}
+              </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt Footer Message</label>
-              <input type="text" id="set-receipt-footer" value="${escapeHtml(s.receiptFooter || 'Thank you for shopping!')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
-            </div>
+              <div class="space-y-2.5 max-h-64 overflow-y-auto custom-scrollbar">
+                ${appState.cart.length === 0 ? `
+                  <p class="py-8 text-center text-xs text-slate-400">Tap a product to add to cart.</p>
+                ` : appState.cart.map(item => `
+                  <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</p>
+                      <p class="text-[11px] text-slate-500">${formatPeso(item.price)} / ${escapeHtml(item.sellingMethod || 'Per Piece')}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button onclick="updateCartQty('${escapeJsArg(item.id)}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">-</button>
+                      <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
+                      <button onclick="updateCartQty('${escapeJsArg(item.id)}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
 
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-bold text-sm">Save Settings</button>
-          </form>
+              <form onsubmit="checkoutCart(event)" class="space-y-3 border-t border-slate-100 pt-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">Customer Name</label>
+                  <input id="pos-customer" list="customer-datalist" type="text" placeholder="Walk-in" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  <datalist id="customer-datalist">
+                    ${(appState.customers || []).map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}
+                  </datalist>
+                </div>
 
-          <div class="pt-5 border-t border-slate-200 space-y-3">
-            <div>
-              <h3 class="font-bold text-slate-800 text-sm">Data Backup & Restore</h3>
-              <p class="text-xs text-slate-500">All data is automatically saved in your browser. You can also download a backup file or restore from one.</p>
-            </div>
-            <div class="flex flex-wrap gap-2.5">
-              <button type="button" onclick="exportStoreBackup()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition">
-                <i data-lucide="download" class="w-4 h-4"></i>
-                <span>Download Backup</span>
-              </button>
-              <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition">
-                <i data-lucide="upload" class="w-4 h-4"></i>
-                <span>Restore Backup</span>
-                <input type="file" accept="application/json,.json" onchange="importStoreBackup(event)" class="hidden" />
-              </label>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Payment</label>
+                    <select id="pos-payment" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                      <option value="Cash">Cash</option>
+                      <option value="GCash">GCash</option>
+                      <option value="Utang">Utang</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Cash Tendered</label>
+                    <input id="pos-cash-received" type="number" step="0.01" min="0" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between text-base font-extrabold text-slate-900 pt-1">
+                  <span>Total</span>
+                  <span>${formatPeso(cartSubtotal)}</span>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition active:scale-[0.99]">
+                  Complete Sale
+                </button>
+              </form>
             </div>
           </div>
         </div>
       `;
     }
 
-    function saveStoreSettings(e) {
-      e.preventDefault();
-      appState.storeSettings = {
-        storeName: (document.getElementById('set-store-name').value || '').trim() || 'INFO SHOP',
-        branchName: (document.getElementById('set-branch-name').value || '').trim() || 'Main Store',
-        address: (document.getElementById('set-address').value || '').trim(),
-        receiptFooter: (document.getElementById('set-receipt-footer').value || '').trim() || 'Thank you for shopping!'
-      };
+    function dismissPosCartBanner() {
+      appState.posCartBanner = null;
+      saveState();
+      render();
+    }
+
+    function setPosCategory(cat) {
+      appState.posCategory = cat;
+      saveState();
+      render();
+    }
+
+    let posSearchTimer = null;
+    function handlePosSearchInput(val) {
+      appState.posSearch = val;
+      saveState();
+      clearTimeout(posSearchTimer);
+      posSearchTimer = setTimeout(() => {
+        render();
+        const input = document.getElementById('pos-search-input');
+        if (input) {
+          input.focus();
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }, 120);
+    }
+
+    function renderProductsView() {
+      const products = appState.products || [];
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Products</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Manage catalog items, selling methods, pricing, and stock.</p>
+            </div>
+            <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm">+ Add Product</button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Product</th>
+                    <th class="py-3 px-4">Category</th>
+                    <th class="py-3 px-4">Selling Method</th>
+                    <th class="py-3 px-4 text-right">Price</th>
+                    <th class="py-3 px-4 text-center">Stock</th>
+                    <th class="py-3 px-4 text-center">Low Alert</th>
+                    <th class="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${products.length === 0 ? `
+                    <tr><td colspan="7" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
+                  ` : products.map(p => {
+                    const stock = Number(p.stock) || 0;
+                    const low = Number(p.lowStock) ?? 5;
+                    const isLow = stock <= low;
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-3">
+                            <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/80x80/e2e8f0/475569?text=Item'" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+                            <div>
+                              <p class="font-bold text-slate-900">${escapeHtml(p.name)}</p>
+                              <p class="text-xs text-slate-400">${escapeHtml(p.sku || 'No SKU')} • Cost: ${formatPeso(p.cost)}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
+                        <td class="py-3 px-4 text-xs font-medium text-slate-700">${escapeHtml(p.sellingMethod || 'Per Piece')}</td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
+                        <td class="py-3 px-4 text-center">
+                          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${stock}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs text-slate-500">${low}</td>
+                        <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+                          <button onclick="openProductModal('${escapeJsArg(p.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">Edit</button>
+                          <button onclick="deleteProduct('${escapeJsArg(p.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Delete</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSalesView() {
+      const sales = appState.sales || [];
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Sales History</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Review receipts or void transactions when needed.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">ID</th>
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Payment</th>
+                    <th class="py-3 px-4 text-right">Total</th>
+                    <th class="py-3 px-4 text-center">Status</th>
+                    <th class="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${sales.length === 0 ? `
+                    <tr><td colspan="7" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
+                  ` : sales.map(s => {
+                    const isVoid = s.status === 'voided';
+                    return `
+                      <tr class="${isVoid ? 'bg-slate-50/70 text-slate-400' : 'hover:bg-slate-50'}">
+                        <td class="py-3 px-4 font-mono text-xs">${escapeHtml(s.id)}</td>
+                        <td class="py-3 px-4 text-xs">${escapeHtml(s.date)}</td>
+                        <td class="py-3 px-4 font-medium">${escapeHtml(s.customer || 'Walk-in')}</td>
+                        <td class="py-3 px-4 text-xs">${escapeHtml(s.paymentMethod || 'Cash')}</td>
+                        <td class="py-3 px-4 text-right font-bold ${isVoid ? 'line-through' : ''}">${formatPeso(s.total)}</td>
+                        <td class="py-3 px-4 text-center">
+                          <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${isVoid ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                            ${isVoid ? 'VOIDED' : 'PAID'}
+                          </span>
+                        </td>
+                        <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+                          <button onclick="openReceiptModal('${escapeJsArg(s.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">Receipt</button>
+                          ${!isVoid ? `<button onclick="voidSaleTransaction('${escapeJsArg(s.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Void</button>` : ''}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addCustomerInline(event) {
+      event.preventDefault();
+      const name = (document.getElementById('cus-name')?.value || '').trim();
+      const phone = (document.getElementById('cus-phone')?.value || '').trim();
+      const notes = (document.getElementById('cus-notes')?.value || '').trim();
+      if (!name) return;
+      appState.customers.unshift({ id: 'CUS-' + Date.now(), name, phone, notes });
+      saveState();
+      showToast('Customer added.', 'success');
+      render();
+    }
+
+    function deleteCustomer(id) {
+      appState.customers = appState.customers.filter(c => c.id !== id);
+      saveState();
+      render();
+    }
+
+    function renderCustomersView() {
+      const list = appState.customers || [];
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Customers</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Keep track of regular buyers and contact info.</p>
+          </div>
+
+          <form onsubmit="addCustomerInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="cus-name" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="cus-phone" type="text" placeholder="Phone / Mobile" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="cus-notes" type="text" placeholder="Notes" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Add Customer</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">Phone</th>
+                    <th class="py-3 px-4">Notes</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="4" class="py-8 text-center text-slate-400">No customers yet.</td></tr>
+                  ` : list.map(c => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.name)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(c.phone || '-')}</td>
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(c.notes || '-')}</td>
+                      <td class="py-3 px-4 text-center">
+                        <button onclick="deleteCustomer('${escapeJsArg(c.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addUtangInline(event) {
+      event.preventDefault();
+      const customerName = (document.getElementById('utang-customer')?.value || '').trim();
+      const amount = Number(document.getElementById('utang-amount')?.value) || 0;
+      const note = (document.getElementById('utang-note')?.value || '').trim();
+      if (!customerName || amount <= 0) {
+        showToast('Enter customer name and valid amount.', 'error');
+        return;
+      }
+      appState.utang.unshift({
+        id: 'UTG-' + Date.now(),
+        customerName,
+        amount,
+        note,
+        date: new Date().toLocaleDateString()
+      });
+      saveState();
+      showToast('Utang entry recorded.', 'success');
+      render();
+    }
+
+    function settleUtang(id) {
+      const idx = appState.utang.findIndex(u => u.id === id);
+      if (idx === -1) return;
+      const entry = appState.utang[idx];
+      appState.utang.splice(idx, 1);
+      saveState();
+      showToast(`Settled ${formatPeso(entry.amount)} for ${entry.customerName}.`, 'success');
+      render();
+    }
+
+    function renderUtangView() {
+      const list = appState.utang || [];
+      const totalUtang = getTotalUtang();
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Utang (Customer Credit)</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Record customer balances and mark them paid when settled.</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl">
+              <p class="text-[11px] font-semibold text-amber-800 uppercase">Total Utang</p>
+              <p class="text-lg font-extrabold text-amber-700">${formatPeso(totalUtang)}</p>
+            </div>
+          </div>
+
+          <form onsubmit="addUtangInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="utang-customer" list="customer-datalist" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="utang-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="utang-note" type="text" placeholder="Items / Note" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Add Utang</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Note</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No open utang entries.</td></tr>
+                  ` : list.map(u => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(u.date)}</td>
+                      <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(u.customerName)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(u.note || '-')}</td>
+                      <td class="py-3 px-4 text-right font-extrabold text-amber-700">${formatPeso(u.amount)}</td>
+                      <td class="py-3 px-4 text-center">
+                        <button onclick="settleUtang('${escapeJsArg(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Bayad / Settle</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addExpenseInline(event) {
+      event.preventDefault();
+      const title = (document.getElementById('exp-title')?.value || '').trim();
+      const category = (document.getElementById('exp-cat')?.value || 'General').trim();
+      const amount = Number(document.getElementById('exp-amount')?.value) || 0;
+      if (!title || amount <= 0) return;
+      appState.expenses.unshift({
+        id: 'EXP-' + Date.now(),
+        title,
+        category,
+        amount,
+        date: new Date().toLocaleDateString()
+      });
+      saveState();
+      showToast('Expense added.', 'success');
+      render();
+    }
+
+    function deleteExpense(id) {
+      appState.expenses = appState.expenses.filter(e => e.id !== id);
+      saveState();
+      render();
+    }
+
+    function renderExpensesView() {
+      const list = appState.expenses || [];
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Expenses</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Track store operating expenses.</p>
+            </div>
+            <div class="bg-white border border-slate-200 px-4 py-2.5 rounded-2xl">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Expenses</p>
+              <p class="text-lg font-extrabold text-rose-600">${formatPeso(getTotalExpenses())}</p>
+            </div>
+          </div>
+
+          <form onsubmit="addExpenseInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="exp-title" type="text" required placeholder="Expense Description *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="exp-cat" type="text" placeholder="Category (e.g., Utilities)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Add Expense</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Title</th>
+                    <th class="py-3 px-4">Category</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No expenses logged yet.</td></tr>
+                  ` : list.map(e => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(e.date)}</td>
+                      <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(e.title)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(e.category || 'General')}</td>
+                      <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(e.amount)}</td>
+                      <td class="py-3 px-4 text-center">
+                        <button onclick="deleteExpense('${escapeJsArg(e.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Delete</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addGcashInline(event) {
+      event.preventDefault();
+      const type = document.getElementById('gc-type')?.value || 'Cash In';
+      const customerName = (document.getElementById('gc-customer')?.value || '').trim() || 'Customer';
+      const reference = (document.getElementById('gc-ref')?.value || '').trim();
+      const amount = Number(document.getElementById('gc-amount')?.value) || 0;
+      const fee = Number(document.getElementById('gc-fee')?.value) || 0;
+      if (amount <= 0) return;
+
+      appState.gcashTransactions.unshift({
+        id: 'GC-' + Date.now(),
+        type,
+        customerName,
+        reference,
+        amount,
+        fee,
+        date: new Date().toLocaleDateString()
+      });
+      saveState();
+      showToast('GCash transaction recorded.', 'success');
+      render();
+    }
+
+    function renderGcashView() {
+      const list = appState.gcashTransactions || [];
+      const totalFees = getTotalGcashFees();
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">GCash Transactions</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Log Cash In / Cash Out and track service fees.</p>
+            </div>
+            <div class="bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-2xl">
+              <p class="text-[11px] font-semibold text-blue-800 uppercase">Total Service Fee</p>
+              <p class="text-lg font-extrabold text-[#1976D2]">${formatPeso(totalFees)}</p>
+            </div>
+          </div>
+
+          <form onsubmit="addGcashInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+            <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Cash In">Cash In</option>
+              <option value="Cash Out">Cash Out</option>
+            </select>
+            <input id="gc-customer" type="text" placeholder="Customer Name" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-ref" type="text" placeholder="Ref No." class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-fee" type="number" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Save</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Type</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Ref</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-right">Service Fee</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No GCash transactions yet.</td></tr>
+                  ` : list.map(g => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.date)}</td>
+                      <td class="py-3 px-4 text-xs font-bold text-slate-800">${escapeHtml(g.type)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-700">${escapeHtml(g.customerName)}</td>
+                      <td class="py-3 px-4 font-mono text-xs text-slate-500">${escapeHtml(g.reference || '-')}</td>
+                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
+                      <td class="py-3 px-4 text-right font-bold text-[#1976D2]">${formatPeso(g.fee)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addReloadInline(event) {
+      event.preventDefault();
+      const mobile = (document.getElementById('rld-mobile')?.value || '').trim();
+      const network = document.getElementById('rld-network')?.value || 'Globe';
+      const promo = (document.getElementById('rld-promo')?.value || '').trim();
+      const amount = Number(document.getElementById('rld-amount')?.value) || 0;
+      const fee = Number(document.getElementById('rld-fee')?.value) || 0;
+      if (!mobile || amount <= 0) return;
+
+      appState.reloadTransactions.unshift({
+        id: 'RLD-' + Date.now(),
+        mobile,
+        network,
+        promo,
+        amount,
+        fee,
+        date: new Date().toLocaleDateString()
+      });
+      saveState();
+      showToast('E-Load transaction recorded.', 'success');
+      render();
+    }
+
+    function renderReloadView() {
+      const list = appState.reloadTransactions || [];
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">E-Load</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Track mobile load and promo top-ups.</p>
+          </div>
+
+          <form onsubmit="addReloadInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+            <input id="rld-mobile" type="text" required placeholder="09XX-XXX-XXXX *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="rld-network" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="Globe">Globe</option>
+              <option value="Smart">Smart</option>
+              <option value="TNT">TNT</option>
+              <option value="DITO">DITO</option>
+            </select>
+            <input id="rld-promo" type="text" placeholder="Promo / Load" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="rld-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="rld-fee" type="number" step="0.01" min="0" placeholder="Fee (₱)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Add Load</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Mobile</th>
+                    <th class="py-3 px-4">Network</th>
+                    <th class="py-3 px-4">Promo</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-right">Fee</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No load records yet.</td></tr>
+                  ` : list.map(r => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(r.date)}</td>
+                      <td class="py-3 px-4 font-mono text-xs font-bold text-slate-800">${escapeHtml(r.mobile)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.network)}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.promo || '-')}</td>
+                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(r.amount)}</td>
+                      <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(r.fee)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function adjustStockInline(productId, delta) {
+      const prod = appState.products.find(p => p.id === productId);
+      if (!prod) return;
+      prod.stock = Math.max(0, (Number(prod.stock) || 0) + delta);
+      saveState();
+      render();
+    }
+
+    function renderInventoryView() {
+      const products = appState.products || [];
+      const totalPriceValue = products.reduce((sum, p) => sum + (Number(p.price) || 0) * (Number(p.stock) || 0), 0);
+      const expectedProfit = products.reduce((sum, p) => sum + ((Number(p.price) || 0) - (Number(p.cost) || 0)) * (Number(p.stock) || 0), 0);
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Inventory & Stock Valuation</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Adjust stock counts and view total retail value & expected profit.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500">Total Inventory Price (Retail Value)</p>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalPriceValue)}</p>
+              <p class="text-xs text-slate-400 mt-1">Across ${products.length} products</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-xs font-semibold text-slate-500">Expected Profit (If All Sold)</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(expectedProfit)}</p>
+              <p class="text-xs text-slate-400 mt-1">Based on (Price − Cost) × Stock</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Product</th>
+                    <th class="py-3 px-4">Method</th>
+                    <th class="py-3 px-4 text-right">Price</th>
+                    <th class="py-3 px-4 text-center">Stock</th>
+                    <th class="py-3 px-4 text-right">Stock Value</th>
+                    <th class="py-3 px-4 text-center">Quick Adjust</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${products.map(p => {
+                    const stock = Number(p.stock) || 0;
+                    const value = (Number(p.price) || 0) * stock;
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(p.name)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.sellingMethod || 'Per Piece')}</td>
+                        <td class="py-3 px-4 text-right font-semibold">${formatPeso(p.price)}</td>
+                        <td class="py-3 px-4 text-center font-extrabold">${stock}</td>
+                        <td class="py-3 px-4 text-right font-bold text-[#1976D2]">${formatPeso(value)}</td>
+                        <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+                          <button onclick="adjustStockInline('${escapeJsArg(p.id)}', -1)" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">-1</button>
+                          <button onclick="adjustStockInline('${escapeJsArg(p.id)}', 1)" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-bold">+1</button>
+                          <button onclick="adjustStockInline('${escapeJsArg(p.id)}', 10)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold">+10</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReportsView() {
+      const salesTotal = getTotalSalesAmount();
+      const salesProfit = getTotalSalesProfit();
+      const gcashFees = getTotalGcashFees();
+      const reloadFees = getTotalReloadFees();
+      const expensesTotal = getTotalExpenses();
+      const utangTotal = getTotalUtang();
+
+      return `
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Summary Reports</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Financial snapshot across sales, fees, expenses, and utang.</p>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-sm">
+            <div class="flex justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600">Gross Active Sales</span>
+              <span class="font-bold text-slate-900">${formatPeso(salesTotal)}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600">Product Sales Profit</span>
+              <span class="font-bold text-emerald-600">${formatPeso(salesProfit)}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600">GCash Service Fees</span>
+              <span class="font-bold text-[#1976D2]">${formatPeso(gcashFees)}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600">E-Load Service Fees</span>
+              <span class="font-bold text-[#1976D2]">${formatPeso(reloadFees)}</span>
+            </div>
+            <div class="flex justify-between py-2 border-b border-slate-100">
+              <span class="text-slate-600">Total Expenses</span>
+              <span class="font-bold text-rose-600">-${formatPeso(expensesTotal)}</span>
+            </div>
+            <div class="flex justify-between py-2">
+              <span class="text-slate-600">Outstanding Customer Utang</span>
+              <span class="font-bold text-amber-600">${formatPeso(utangTotal)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveSettingsForm(event) {
+      event.preventDefault();
+      const storeName = (document.getElementById('set-store-name')?.value || '').trim() || 'SariPOS Store';
+      const tagline = (document.getElementById('set-tagline')?.value || '').trim();
+      const badgeText = (document.getElementById('set-badge')?.value || 'S').trim().slice(0, 2);
+      const accentColor = document.getElementById('set-accent')?.value || '#1976D2';
+
+      appState.branding = { storeName, tagline, badgeText, accentColor };
       saveState();
       applyStoreBranding();
       showToast('Store settings saved!', 'success');
       render();
     }
 
-    function exportStoreBackup() {
-      try {
-        saveState();
-        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `info-shop-pos-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('Backup file downloaded!', 'success');
-      } catch (err) {
-        showToast('Unable to export backup.', 'error');
-      }
-    }
-
-    function importStoreBackup(event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(String(reader.result || '{}'));
-          appState = {
-            ...cloneData(DEFAULT_STATE),
-            ...parsed,
-            storeSettings: {
-              ...DEFAULT_SETTINGS,
-              ...(parsed.storeSettings || {})
-            }
-          };
-          saveState();
-          applyStoreBranding();
-          render();
-          showToast('Backup restored successfully!', 'success');
-        } catch (err) {
-          showToast('Invalid backup file.', 'error');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function openModal(modalId) {
-      const el = document.getElementById(modalId);
-      if (!el) return;
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-      if (typeof lucide !== 'undefined') lucide.createIcons();
-    }
-
-    function closeModal(modalId) {
-      const el = document.getElementById(modalId);
-      if (!el) return;
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    }
-
-    function resetDemoDataModal() {
-      openModal('reset-modal');
-    }
-
-    function confirmResetDemoData() {
-      appState = cloneData(DEFAULT_STATE);
+    function resetDemoData() {
+      appState = cloneState(DEFAULT_STATE);
       saveState();
-      closeModal('reset-modal');
       applyStoreBranding();
+      showToast('Sample data restored.', 'info');
       render();
-      showToast('Store data has been reset.', 'success');
     }
 
+    function renderSettingsView() {
+      const b = appState.branding || DEFAULT_STATE.branding;
+      return `
+        <div class="space-y-5 max-w-2xl">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Store Settings</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Customize your store name, tagline, and data.</p>
+          </div>
+
+          <form onsubmit="saveSettingsForm(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Store Name</label>
+              <input id="set-store-name" type="text" value="${escapeHtml(b.storeName)}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
+              <input id="set-tagline" type="text" value="${escapeHtml(b.tagline)}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Badge Letters</label>
+                <input id="set-badge" type="text" maxlength="2" value="${escapeHtml(b.badgeText)}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Accent Color</label>
+                <input id="set-accent" type="color" value="${escapeHtml(b.accentColor || '#1976D2')}" class="w-full h-10 px-1 py-1 rounded-xl border border-slate-300 bg-white" />
+              </div>
+            </div>
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+              <button type="button" onclick="resetDemoData()" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Reset Sample Data</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MAIN RENDER DISPATCHER
+    // =========================================================================
     function render() {
-      applyStoreBranding();
       renderSidebar();
       updateStockAlertsUI();
 
-      const navItem = NAV_ITEMS.find(n => n.id === appState.activeRoute) || NAV_ITEMS[0];
-      const titleEl = document.getElementById('header-page-title');
-      if (titleEl) titleEl.textContent = navItem.label;
+      const main = document.getElementById('main-content');
+      if (!main) return;
 
-      const mainEl = document.getElementById('main-content');
-      if (!mainEl) return;
+      const viewMap = {
+        dashboard: renderDashboardView,
+        pos: renderPosView,
+        products: renderProductsView,
+        sales: renderSalesView,
+        customers: renderCustomersView,
+        utang: renderUtangView,
+        expenses: renderExpensesView,
+        gcash: renderGcashView,
+        reload: renderReloadView,
+        inventory: renderInventoryView,
+        reports: renderReportsView,
+        settings: renderSettingsView
+      };
 
-      switch (appState.activeRoute) {
-        case 'pos':
-          mainEl.innerHTML = renderPosView();
-          break;
-        case 'products':
-          mainEl.innerHTML = renderProductsTableView(false);
-          break;
-        case 'sales':
-          mainEl.innerHTML = renderSalesView();
-          break;
-        case 'customers':
-          mainEl.innerHTML = renderCustomersView();
-          break;
-        case 'suppliers':
-          mainEl.innerHTML = renderUtangView();
-          break;
-        case 'expenses':
-          mainEl.innerHTML = renderExpensesView();
-          break;
-        case 'gcash':
-          mainEl.innerHTML = renderGcashView();
-          break;
-        case 'reload':
-          mainEl.innerHTML = renderReloadView();
-          break;
-        case 'inventory':
-          mainEl.innerHTML = renderProductsTableView(true);
-          break;
-        case 'reports':
-          mainEl.innerHTML = renderReportsView();
-          break;
-        case 'settings':
-          mainEl.innerHTML = renderSettingsView();
-          break;
-        case 'dashboard':
-        default:
-          mainEl.innerHTML = renderDashboardView();
-          break;
-      }
-
-      if (typeof lucide !== 'undefined') {
-        lucide.createIcons();
-      }
+      const fn = viewMap[appState.activeView] || renderDashboardView;
+      main.innerHTML = fn();
     }
 
-    window.addEventListener('beforeunload', () => {
-      saveState();
-    });
-
-    document.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', () => {
+      appState = loadState();
+      applyStoreBranding();
       render();
     });
   </script>
