@@ -273,6 +273,7 @@
     const DEFAULT_STATE = {
       activeView: 'dashboard',
       autoSyncEnabled: true,
+      categories: ['Beverages', 'Snacks', 'Pantry', 'Household', 'Personal Care'],
       branding: {
         storeName: 'SariPOS Store',
         tagline: 'Smart Retail, Utang & GCash Tracker',
@@ -321,10 +322,18 @@
           return cloneState(DEFAULT_STATE);
         }
         const parsed = JSON.parse(raw);
+        const defaultCategories = cloneState(DEFAULT_STATE.categories);
+        const parsedCategories = Array.isArray(parsed.categories) ? parsed.categories : [];
+        const productCategories = Array.isArray(parsed.products)
+          ? parsed.products.map(p => p && p.category).filter(Boolean)
+          : [];
+        const mergedCategories = Array.from(new Set([...defaultCategories, ...parsedCategories, ...productCategories]));
+
         return {
           ...cloneState(DEFAULT_STATE),
           ...parsed,
           autoSyncEnabled: typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : true,
+          categories: mergedCategories,
           branding: { ...cloneState(DEFAULT_STATE.branding), ...(parsed.branding || {}) },
           products: Array.isArray(parsed.products) ? parsed.products : [],
           cart: Array.isArray(parsed.cart) ? parsed.cart : [],
@@ -610,13 +619,20 @@
     function ensureCategoryOption(categoryName) {
       const select = document.getElementById('prod-category');
       if (!select || !categoryName) return;
-      const exists = Array.from(select.options).some(opt => opt.value === categoryName);
-      if (!exists) {
-        const option = document.createElement('option');
-        option.value = categoryName;
-        option.textContent = categoryName;
-        select.appendChild(option);
+      const clean = String(categoryName).trim();
+      if (!clean) return;
+
+      if (!Array.isArray(appState.categories)) {
+        appState.categories = cloneState(DEFAULT_STATE.categories);
       }
+      if (!appState.categories.includes(clean)) {
+        appState.categories.push(clean);
+        saveState();
+      }
+
+      select.innerHTML = appState.categories
+        .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+        .join('');
     }
 
     function addCustomCategoryPrompt() {
@@ -644,6 +660,7 @@
       const imgEl = document.getElementById('prod-image');
 
       if (!modal) return;
+      ensureCategoryOption('Beverages');
 
       if (productId) {
         const prod = appState.products.find(p => p.id === productId);
