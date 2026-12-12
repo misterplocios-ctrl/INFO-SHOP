@@ -68,6 +68,12 @@
         <span>Alerts</span>
         <span id="stock-alert-badge" class="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">0</span>
       </button>
+      <button onclick="syncNow()" title="Sync & Refresh Data" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+        <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span class="hidden sm:inline">Sync</span>
+      </button>
     </div>
   </header>
 
@@ -206,56 +212,7 @@
         badgeText: 'S',
         accentColor: '#1976D2'
       },
-      products: [
-        {
-          id: 'PRD-1001',
-          name: 'Coca-Cola 1.5L',
-          sku: 'COKE-1500',
-          category: 'Beverages',
-          sellingMethod: 'Per Bottle',
-          cost: 52,
-          price: 65,
-          stock: 24,
-          lowStock: 6,
-          image: 'https://placehold.co/200x200/e0f2fe/0369a1?text=Coke+1.5L'
-        },
-        {
-          id: 'PRD-1002',
-          name: 'Piattos Cheese 85g',
-          sku: 'PIAT-85',
-          category: 'Snacks',
-          sellingMethod: 'Per Pack',
-          cost: 28,
-          price: 38,
-          stock: 18,
-          lowStock: 5,
-          image: 'https://placehold.co/200x200/fef3c7/92400e?text=Piattos'
-        },
-        {
-          id: 'PRD-1003',
-          name: 'Jasmine Rice (1kg)',
-          sku: 'RICE-1KG',
-          category: 'Pantry',
-          sellingMethod: 'Per Kilo',
-          cost: 46,
-          price: 58,
-          stock: 30,
-          lowStock: 8,
-          image: 'https://placehold.co/200x200/ecfdf5/065f46?text=Rice+1kg'
-        },
-        {
-          id: 'PRD-1004',
-          name: 'Safeguard White Soap',
-          sku: 'SAFE-WHT',
-          category: 'Personal Care',
-          sellingMethod: 'Per Piece',
-          cost: 24,
-          price: 32,
-          stock: 4,
-          lowStock: 6,
-          image: 'https://placehold.co/200x200/f1f5f9/334155?text=Safeguard'
-        }
-      ],
+      products: [],
       cart: [],
       posSearch: '',
       posCategory: 'All',
@@ -350,12 +307,74 @@
       updateStockAlertsUI();
     }
 
-    // =========================================================================
-    // HELPERS & FORMATTING
-    // =========================================================================
-    function formatPeso(num) {
-      const val = Number(num) || 0;
-      return '₱' + val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function formatPeso(amount) {
+      const num = Number(amount) || 0;
+      return '₱' + num.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function syncNow() {
+      appState = loadState();
+      saveState();
+      applyStoreBranding();
+      render();
+      showToast('Data synced!', 'success');
+    }
+
+    function exportBackupJson() {
+      try {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          storageKey: STORAGE_KEY,
+          data: appState
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `saripos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON exported!', 'success');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Failed to export backup.', 'error');
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          const incoming = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          if (!incoming || typeof incoming !== 'object') {
+            showToast('Invalid backup file.', 'error');
+            return;
+          }
+          appState = {
+            ...cloneState(DEFAULT_STATE),
+            ...incoming,
+            branding: { ...cloneState(DEFAULT_STATE.branding), ...(incoming.branding || {}) }
+          };
+          saveState();
+          applyStoreBranding();
+          render();
+          showToast('Backup restored & synced!', 'success');
+        } catch (err) {
+          console.error('Import failed:', err);
+          showToast('Could not read JSON backup file.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
     }
 
     function escapeHtml(str) {
@@ -1926,6 +1945,21 @@
               <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">Save Settings</button>
             </div>
           </form>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Data Sync & Backup</h3>
+              <p class="text-xs text-slate-500">Sync across tabs, export a JSON backup file, or restore saved data on another device/browser.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+              <button type="button" onclick="syncNow()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Sync Now</button>
+              <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Export Backup (JSON)</button>
+              <label class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer">
+                Import Backup (JSON)
+                <input type="file" accept="application/json,.json" onchange="importBackupJson(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
         </div>
       `;
     }
@@ -1963,6 +1997,15 @@
       appState = loadState();
       applyStoreBranding();
       render();
+    });
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        appState = loadState();
+        applyStoreBranding();
+        render();
+        showToast('Synced changes from another tab.', 'info');
+      }
     });
   </script>
 </body>
