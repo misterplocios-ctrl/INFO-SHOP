@@ -323,7 +323,23 @@
       try {
         if (typeof structuredClone === 'function') return structuredClone(obj);
       } catch (_) {}
-      return JSON.parse(JSON.stringify(obj));
+      try {
+        return JSON.parse(JSON.stringify(obj));
+      } catch (_) {
+        return {
+          ...DEFAULT_STATE,
+          categories: [...DEFAULT_STATE.categories],
+          branding: { ...DEFAULT_STATE.branding },
+          products: [],
+          cart: [],
+          sales: [],
+          customers: [],
+          utang: [],
+          expenses: [],
+          gcashTransactions: [],
+          reloadTransactions: []
+        };
+      }
     }
 
     function loadState() {
@@ -346,8 +362,11 @@
           return cloneState(DEFAULT_STATE);
         }
         const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') {
+          return cloneState(DEFAULT_STATE);
+        }
         const defaultCategories = cloneState(DEFAULT_STATE.categories);
-        const parsedCategories = Array.isArray(parsed.categories) ? parsed.categories : [];
+        const parsedCategories = Array.isArray(parsed.categories) ? parsed.categories.filter(Boolean) : [];
         const productCategories = Array.isArray(parsed.products)
           ? parsed.products.map(p => p && p.category).filter(Boolean)
           : [];
@@ -356,6 +375,7 @@
         return {
           ...cloneState(DEFAULT_STATE),
           ...parsed,
+          activeView: typeof parsed.activeView === 'string' && parsed.activeView ? parsed.activeView : 'dashboard',
           autoSyncEnabled: typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : true,
           voidPassword: typeof parsed.voidPassword === 'string' ? parsed.voidPassword : '',
           categories: mergedCategories,
@@ -1461,8 +1481,11 @@
 
     let posSearchTimer = null;
     function handlePosSearchInput(val) {
+      if (!appState) appState = cloneState(DEFAULT_STATE);
       appState.posSearch = val;
-      saveState();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (_) {}
       clearTimeout(posSearchTimer);
       posSearchTimer = setTimeout(() => {
         render();
@@ -1470,13 +1493,28 @@
         if (input) {
           input.focus();
           const len = input.value.length;
-          input.setSelectionRange(len, len);
+          try {
+            input.setSelectionRange(len, len);
+          } catch (_) {}
         }
-      }, 120);
+      }, 150);
     }
 
     function renderProductsView() {
-      const products = appState.products || [];
+      const products = [...(appState.products || [])].sort((a, b) => {
+        const stockA = Number(a.stock) || 0;
+        const stockB = Number(b.stock) || 0;
+        const lowA = getLowStockThreshold(a);
+        const lowB = getLowStockThreshold(b);
+
+        // Priority rank: 0 = Out of Stock, 1 = Low Stock, 2 = Normal Stock
+        const rankA = stockA <= 0 ? 0 : (stockA <= lowA ? 1 : 2);
+        const rankB = stockB <= 0 ? 0 : (stockB <= lowB ? 1 : 2);
+
+        if (rankA !== rankB) return rankA - rankB;
+        if (stockA !== stockB) return stockA - stockB;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
       return `
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2192,11 +2230,11 @@
       render();
     }
 
-    function resetDemoData() {
+    function clearAllStoreData() {
       appState = cloneState(DEFAULT_STATE);
       saveState();
       applyStoreBranding();
-      showToast('Sample data restored.', 'info');
+      showToast('All store data cleared.', 'info');
       render();
     }
 
@@ -2233,7 +2271,7 @@
               </div>
             </div>
             <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
-              <button type="button" onclick="resetDemoData()" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Reset Sample Data</button>
+              <button type="button" onclick="clearAllStoreData()" class="px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold">Clear All Data</button>
               <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">Save Settings</button>
             </div>
           </form>
