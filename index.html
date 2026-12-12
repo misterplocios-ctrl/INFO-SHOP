@@ -1062,6 +1062,7 @@
         });
       }
       showToast(`Added ${prod.name}`, 'success');
+      saveState();
       render();
     }
 
@@ -1079,22 +1080,26 @@
       } else {
         appState.cart[idx].qty = newQty;
       }
+      saveState();
       render();
     }
 
     function clearCart() {
       appState.cart = [];
       appState.posDiscountValue = 0;
+      saveState();
       render();
     }
 
     function updateDiscountType(type) {
       appState.posDiscountType = type;
+      saveState();
       render();
     }
 
     function updateDiscountValue(val) {
       appState.posDiscountValue = Math.max(0, Number(val) || 0);
+      saveState();
       render();
     }
 
@@ -1972,8 +1977,79 @@
               </button>
             </div>
           </form>
+
+          <div class="pt-5 border-t border-slate-200 space-y-3">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm">Data Backup & Restore</h3>
+              <p class="text-xs text-slate-500">Lahat ng data ay awtomatikong naka-save sa browser. Pwede ka ring mag-download ng backup file o mag-restore.</p>
+            </div>
+            <div class="flex flex-wrap gap-2.5">
+              <button type="button" onclick="exportStoreBackup()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition">
+                <i data-lucide="download" class="w-4 h-4"></i>
+                <span>Download Backup</span>
+              </button>
+              <label class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition">
+                <i data-lucide="upload" class="w-4 h-4"></i>
+                <span>Restore Backup</span>
+                <input type="file" accept="application/json,.json" onchange="importStoreBackup(event)" class="hidden" />
+              </label>
+            </div>
+          </div>
         </div>
       `;
+    }
+
+    function exportStoreBackup() {
+      try {
+        saveState();
+        const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `info-shop-pos-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup file downloaded!', 'success');
+      } catch (err) {
+        showToast('Hindi ma-export ang backup.', 'error');
+      }
+    }
+
+    function importStoreBackup(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          appState = {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            storeSettings: {
+              ...DEFAULT_SETTINGS,
+              ...(parsed.storeSettings || {})
+            },
+            products: Array.isArray(parsed.products) ? parsed.products : [],
+            sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+            customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+            suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+            reloads: Array.isArray(parsed.reloads) ? parsed.reloads : [],
+            cart: Array.isArray(parsed.cart) ? parsed.cart : []
+          };
+          saveState();
+          applyStoreBranding();
+          checkAndNotifyStockChanges(false);
+          showToast('Backup restored successfully!', 'success');
+          render();
+        } catch (err) {
+          showToast('Invalid backup file.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
     }
 
     function saveStoreSettings(e) {
@@ -2007,6 +2083,10 @@
 
     window.addEventListener('resize', () => {
       updateBodyScrollLock();
+    });
+
+    window.addEventListener('beforeunload', () => {
+      saveState();
     });
 
     document.addEventListener('DOMContentLoaded', () => {
