@@ -140,15 +140,22 @@
           </select>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Cost (₱)</label>
-            <input id="prod-cost" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-600">Selling Methods Option</label>
+            <button type="button" onclick="addSellingMethodRow()" class="px-2.5 py-1 rounded-lg bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold">+ Add Option</button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Price (₱) *</label>
-            <input id="prod-price" type="number" step="0.01" min="0" required value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <div class="grid grid-cols-12 gap-1.5 text-[11px] font-semibold text-slate-500 px-1 mb-1">
+            <span class="col-span-3">Selling Label</span>
+            <span class="col-span-2">Selling Qty</span>
+            <span class="col-span-3">Price/SRP</span>
+            <span class="col-span-3">Cost (Puhunan)</span>
+            <span class="col-span-1"></span>
           </div>
+          <div id="prod-selling-methods-list" class="space-y-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Stock</label>
             <input id="prod-stock" type="number" step="1" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
@@ -671,6 +678,123 @@
       updateProductImagePreview();
     }
 
+    function renderSellingMethodRows(rows = []) {
+      const container = document.getElementById('prod-selling-methods-list');
+      if (!container) return;
+      const safeRows = Array.isArray(rows) && rows.length ? rows : [
+        { label: '1', qty: 1, price: 0, cost: 0 }
+      ];
+      container.innerHTML = safeRows.map((row, idx) => `
+        <div class="selling-method-row grid grid-cols-12 gap-1.5 items-center">
+          <input type="text" value="${escapeHtml(row.label ?? '')}" placeholder="Label" class="sm-label col-span-3 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <input type="number" step="0.01" min="0.01" value="${escapeHtml(row.qty ?? 1)}" placeholder="Qty" class="sm-qty col-span-2 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <input type="number" step="0.01" min="0" value="${escapeHtml(row.price ?? 0)}" placeholder="SRP" class="sm-price col-span-3 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <input type="number" step="0.01" min="0" value="${escapeHtml(row.cost ?? 0)}" placeholder="Cost" class="sm-cost col-span-3 px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <button type="button" onclick="removeSellingMethodRow(${idx})" title="Remove Option" class="col-span-1 py-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold flex items-center justify-center">🗑</button>
+        </div>
+      `).join('');
+    }
+
+    function collectSellingMethodRows() {
+      const container = document.getElementById('prod-selling-methods-list');
+      if (!container) return [];
+      const rowEls = Array.from(container.querySelectorAll('.selling-method-row'));
+      return rowEls.map((el, idx) => {
+        const label = (el.querySelector('.sm-label')?.value || '').trim() || `Option ${idx + 1}`;
+        const rawQty = Number(el.querySelector('.sm-qty')?.value);
+        const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
+        const price = Math.max(0, Number(el.querySelector('.sm-price')?.value) || 0);
+        const cost = Math.max(0, Number(el.querySelector('.sm-cost')?.value) || 0);
+        return { label, qty, price, cost };
+      });
+    }
+
+    function addSellingMethodRow() {
+      const current = collectSellingMethodRows();
+      current.push({ label: '', qty: 1, price: 0, cost: 0 });
+      renderSellingMethodRows(current);
+    }
+
+    function removeSellingMethodRow(indexToRemove) {
+      const current = collectSellingMethodRows();
+      const filtered = current.filter((_, i) => i !== indexToRemove);
+      renderSellingMethodRows(filtered.length ? filtered : [{ label: '1', qty: 1, price: 0, cost: 0 }]);
+    }
+
+    function getProductSellingMethods(prod) {
+      if (prod && Array.isArray(prod.sellingMethods) && prod.sellingMethods.length) {
+        return prod.sellingMethods.map((m, idx) => ({
+          label: String(m.label || m.sellingLabel || `Option ${idx + 1}`),
+          qty: Number(m.qty ?? m.sellingQty) > 0 ? Number(m.qty ?? m.sellingQty) : 1,
+          price: Math.max(0, Number(m.price) || 0),
+          cost: Math.max(0, Number(m.cost) || 0)
+        }));
+      }
+      const fallbackQty = Number(prod?.sellingQty) > 0 ? Number(prod.sellingQty) : 1;
+      const fallbackLabel = String(prod?.sellingLabel || prod?.sellingMethod || '1');
+      return [{
+        label: fallbackLabel,
+        qty: fallbackQty,
+        price: Math.max(0, Number(prod?.price) || 0),
+        cost: Math.max(0, Number(prod?.cost) || 0)
+      }];
+    }
+
+    // Resolve active selling method tier based on current item quantity
+    function getEffectiveCartItemPricing(prod, qty) {
+      const methods = getProductSellingMethods(prod);
+      const safeQty = Math.max(1, Number(qty) || 1);
+
+      // Separate single/base tier and bundle tiers (e.g., qty=3 -> ₱5)
+      const sortedAsc = [...methods].sort((a, b) => (Number(a.qty) || 1) - (Number(b.qty) || 1));
+      const baseTier = sortedAsc[0] || { label: '1', qty: 1, price: 0, cost: 0 };
+      const baseQty = Number(baseTier.qty) > 0 ? Number(baseTier.qty) : 1;
+      const singleUnitPrice = (Number(baseTier.price) || 0) / baseQty;
+      const singleUnitCost = (Number(baseTier.cost) || 0) / baseQty;
+
+      const bundleTiers = [...methods]
+        .filter(m => (Number(m.qty) || 1) > 1)
+        .sort((a, b) => (Number(b.qty) || 1) - (Number(a.qty) || 1));
+
+      let remaining = safeQty;
+      let totalForQty = 0;
+      let totalCostForQty = 0;
+      let activeLabel = baseTier.label;
+      let activeQty = baseQty;
+
+      // Apply highest matching bundle multiples first (e.g., 6 pcs -> 2 x (3 pcs = ₱5) = ₱10; 4 pcs -> 1 x (3 pcs = ₱5) + 1 x ₱2 = ₱7)
+      for (const tier of bundleTiers) {
+        const bQty = Math.max(1, Math.floor(Number(tier.qty) || 1));
+        const bPrice = Math.max(0, Number(tier.price) || 0);
+        const bCost = Math.max(0, Number(tier.cost) || 0);
+
+        if (remaining >= bQty) {
+          const count = Math.floor(remaining / bQty);
+          if (activeLabel === baseTier.label) {
+            activeLabel = tier.label;
+            activeQty = bQty;
+          }
+          totalForQty += count * bPrice;
+          totalCostForQty += count * bCost;
+          remaining -= count * bQty;
+        }
+      }
+
+      // Any remaining pieces beyond bundle multiples use single-piece rate (e.g., ₱2 each)
+      if (remaining > 0) {
+        totalForQty += remaining * singleUnitPrice;
+        totalCostForQty += remaining * singleUnitCost;
+      }
+
+      return {
+        label: activeLabel,
+        qty: activeQty,
+        price: totalForQty / safeQty,
+        cost: totalCostForQty / safeQty,
+        lineTotal: totalForQty
+      };
+    }
+
     function ensureCategoryOption(categoryName) {
       const select = document.getElementById('prod-category');
       if (!select || !categoryName) return;
@@ -714,9 +838,6 @@
       const nameEl = document.getElementById('prod-name');
       const skuEl = document.getElementById('prod-sku');
       const catEl = document.getElementById('prod-category');
-      const sellingMethodEl = document.getElementById('prod-selling-method');
-      const costEl = document.getElementById('prod-cost');
-      const priceEl = document.getElementById('prod-price');
       const stockEl = document.getElementById('prod-stock');
       const lowEl = document.getElementById('prod-low-stock');
       const imgEl = document.getElementById('prod-image');
@@ -733,9 +854,7 @@
         skuEl.value = prod.sku || '';
         ensureCategoryOption(prod.category || 'Beverages');
         catEl.value = prod.category || 'Beverages';
-        if (sellingMethodEl) sellingMethodEl.value = prod.sellingMethod || 'Per Piece';
-        costEl.value = Number(prod.cost) || 0;
-        priceEl.value = Number(prod.price) || 0;
+        renderSellingMethodRows(getProductSellingMethods(prod));
         stockEl.value = Number(prod.stock) || 0;
         lowEl.value = Number(prod.lowStock) ?? 5;
         imgEl.value = prod.image || '';
@@ -745,9 +864,7 @@
         nameEl.value = '';
         skuEl.value = '';
         catEl.value = 'Beverages';
-        if (sellingMethodEl) sellingMethodEl.value = 'Per Piece';
-        costEl.value = '0';
-        priceEl.value = '0';
+        renderSellingMethodRows([{ label: '1', qty: 1, price: 0, cost: 0 }]);
         stockEl.value = '10';
         lowEl.value = '5';
         imgEl.value = '';
@@ -772,9 +889,10 @@
       const nameVal = document.getElementById('prod-name').value.trim();
       const skuVal = document.getElementById('prod-sku').value.trim();
       const catVal = document.getElementById('prod-category').value;
-      const sellingMethodVal = (document.getElementById('prod-selling-method')?.value || 'Per Piece').trim();
-      const costVal = Math.max(0, Number(document.getElementById('prod-cost').value) || 0);
-      const priceVal = Math.max(0, Number(document.getElementById('prod-price').value) || 0);
+      const sellingMethods = collectSellingMethodRows();
+      const primaryMethod = sellingMethods[0] || { label: '1', qty: 1, price: 0, cost: 0 };
+      const costVal = primaryMethod.cost;
+      const priceVal = primaryMethod.price;
       const stockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-stock').value) || 0));
       const rawLowInput = Number(document.getElementById('prod-low-stock').value);
       const lowStockVal = Math.max(0, Math.floor(Number.isFinite(rawLowInput) ? rawLowInput : 5));
@@ -793,7 +911,10 @@
             name: nameVal,
             sku: skuVal,
             category: catVal,
-            sellingMethod: sellingMethodVal,
+            sellingMethods,
+            sellingMethod: primaryMethod.label,
+            sellingLabel: primaryMethod.label,
+            sellingQty: primaryMethod.qty,
             cost: costVal,
             price: priceVal,
             stock: stockVal,
@@ -808,7 +929,10 @@
           name: nameVal,
           sku: skuVal,
           category: catVal,
-          sellingMethod: sellingMethodVal,
+          sellingMethods,
+          sellingMethod: primaryMethod.label,
+          sellingLabel: primaryMethod.label,
+          sellingQty: primaryMethod.qty,
           cost: costVal,
           price: priceVal,
           stock: stockVal,
@@ -1066,30 +1190,39 @@
       const prod = appState.products.find(p => p.id === productId);
       if (!prod) return;
       const stock = Number(prod.stock) || 0;
+
       if (stock <= 0) {
-        showToast(`${prod.name} is out of stock!`, 'error');
+        showToast(`${prod.name} is out of stock.`, 'error');
         return;
       }
 
       const existing = appState.cart.find(c => c.id === productId);
       const totalCartQty = appState.cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0) + 1;
       if (existing) {
-        if (existing.qty >= stock) {
+        const nextQty = existing.qty + 1;
+        if (nextQty > stock) {
           showToast(`Max available stock for ${prod.name} is ${stock}.`, 'error');
           return;
         }
-        existing.qty += 1;
-        appState.posCartBanner = `Added ${prod.name} (${existing.qty} of this item) • Total in cart: ${totalCartQty}`;
+        const activeTier = getEffectiveCartItemPricing(prod, nextQty);
+        existing.qty = nextQty;
+        existing.price = activeTier.price;
+        existing.cost = activeTier.cost;
+        existing.sellingMethod = activeTier.label;
+        existing.sellingQty = activeTier.qty;
+        appState.posCartBanner = `Added ${prod.name} (${existing.qty} of this item • Subtotal: ${formatPeso(activeTier.lineTotal)}) • Total in cart: ${totalCartQty}`;
       } else {
+        const activeTier = getEffectiveCartItemPricing(prod, 1);
         appState.cart.push({
           id: prod.id,
           name: prod.name,
-          price: Number(prod.price) || 0,
-          cost: Number(prod.cost) || 0,
-          sellingMethod: prod.sellingMethod || 'Per Piece',
+          price: activeTier.price,
+          cost: activeTier.cost,
+          sellingMethod: activeTier.label,
+          sellingQty: activeTier.qty,
           qty: 1
         });
-        appState.posCartBanner = `Added ${prod.name} • Total in cart: ${totalCartQty}`;
+        appState.posCartBanner = `Added ${prod.name} (${formatPeso(activeTier.lineTotal)}) • Total in cart: ${totalCartQty}`;
       }
 
       saveState();
@@ -1106,12 +1239,60 @@
       if (nextQty <= 0) {
         appState.cart.splice(idx, 1);
         appState.posCartBanner = `Removed item from cart.`;
-      } else if (nextQty > maxStock) {
-        showToast(`Only ${maxStock} in stock.`, 'error');
-        return;
       } else {
+        if (nextQty > maxStock) {
+          showToast(`Only ${maxStock} in stock.`, 'error');
+          return;
+        }
+        const activeTier = prod ? getEffectiveCartItemPricing(prod, nextQty) : {
+          label: appState.cart[idx].sellingMethod || '1',
+          qty: Number(appState.cart[idx].sellingQty) > 0 ? Number(appState.cart[idx].sellingQty) : 1,
+          price: Number(appState.cart[idx].price) || 0,
+          cost: Number(appState.cart[idx].cost) || 0,
+          lineTotal: (Number(appState.cart[idx].price) || 0) * nextQty
+        };
         appState.cart[idx].qty = nextQty;
-        appState.posCartBanner = `${appState.cart[idx].name} quantity: ${nextQty}.`;
+        appState.cart[idx].price = activeTier.price;
+        appState.cart[idx].cost = activeTier.cost;
+        appState.cart[idx].sellingMethod = activeTier.label;
+        appState.cart[idx].sellingQty = activeTier.qty;
+        appState.posCartBanner = `${appState.cart[idx].name} quantity: ${nextQty} (Subtotal: ${formatPeso(activeTier.lineTotal)}).`;
+      }
+
+      saveState();
+      render();
+    }
+
+    function updateCartQty(productId, delta) {
+      const idx = appState.cart.findIndex(c => c.id === productId);
+      if (idx === -1) return;
+      const prod = appState.products.find(p => p.id === productId);
+      const maxStock = prod ? (Number(prod.stock) || 0) : 9999;
+      const currentQty = Number(appState.cart[idx].qty) || 1;
+      const nextQty = currentQty + Number(delta || 0);
+
+      if (nextQty <= 0) {
+        const removedName = appState.cart[idx].name;
+        appState.cart.splice(idx, 1);
+        appState.posCartBanner = `Removed ${removedName} from cart.`;
+      } else {
+        if (nextQty > maxStock) {
+          showToast(`Only ${maxStock} in stock.`, 'error');
+          return;
+        }
+        const activeTier = prod ? getEffectiveCartItemPricing(prod, nextQty) : {
+          label: appState.cart[idx].sellingMethod || '1',
+          qty: Number(appState.cart[idx].sellingQty) > 0 ? Number(appState.cart[idx].sellingQty) : 1,
+          price: Number(appState.cart[idx].price) || 0,
+          cost: Number(appState.cart[idx].cost) || 0,
+          lineTotal: (Number(appState.cart[idx].price) || 0) * nextQty
+        };
+        appState.cart[idx].qty = nextQty;
+        appState.cart[idx].price = activeTier.price;
+        appState.cart[idx].cost = activeTier.cost;
+        appState.cart[idx].sellingMethod = activeTier.label;
+        appState.cart[idx].sellingQty = activeTier.qty;
+        appState.posCartBanner = `${appState.cart[idx].name} quantity: ${nextQty} (Subtotal: ${formatPeso(activeTier.lineTotal)}).`;
       }
 
       saveState();
@@ -1143,11 +1324,13 @@
         return;
       }
 
-      // Deduct stock
+      // Deduct exact inventory based on cart qty * sellingQty
+      // Deduct exact cart quantity from inventory
       appState.cart.forEach(cartItem => {
         const prod = appState.products.find(p => p.id === cartItem.id);
         if (prod) {
-          prod.stock = Math.max(0, (Number(prod.stock) || 0) - (Number(cartItem.qty) || 0));
+          const totalDeducted = Number(cartItem.qty) || 0;
+          prod.stock = Math.max(0, (Number(prod.stock) || 0) - totalDeducted);
         }
       });
 
@@ -1193,7 +1376,8 @@
       (sale.items || []).forEach(item => {
         const prod = appState.products.find(p => p.id === item.id);
         if (prod) {
-          prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+          const totalRestored = Number(item.qty) || 0;
+          prod.stock = (Number(prod.stock) || 0) + totalRestored;
         }
       });
       saveState();
@@ -1394,7 +1578,7 @@
                           <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=Item'" class="max-w-full max-h-full object-contain" />
                         </div>
                         <p class="font-bold ${out ? 'text-red-900' : isLow ? 'text-amber-950' : 'text-slate-800'} text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
-                        <p class="text-[11px] ${out ? 'text-red-700 font-semibold' : isLow ? 'text-amber-800 font-semibold' : 'text-slate-400'} mt-0.5">${escapeHtml(p.sellingMethod || 'Per Piece')} • Stock: ${stock}</p>
+                        <p class="text-[11px] ${out ? 'text-red-700 font-semibold' : isLow ? 'text-amber-800 font-semibold' : 'text-slate-400'} mt-0.5">${escapeHtml(p.sellingLabel || p.sellingMethod || 'Per Piece')} (${Number(p.sellingQty) > 0 ? Number(p.sellingQty) : 1}) • Stock: ${stock}</p>
                       </div>
                       <p class="font-extrabold ${out ? 'text-red-600' : isLow ? 'text-amber-700' : 'text-[#1976D2]'} text-sm mt-2">${formatPeso(p.price)}</p>
                     </button>
@@ -1417,12 +1601,13 @@
                   <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                     <div class="min-w-0">
                       <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(item.name)}</p>
-                      <p class="text-[11px] text-slate-500">${formatPeso(item.price)} / ${escapeHtml(item.sellingMethod || 'Per Piece')}</p>
+                      <p class="text-[11px] text-slate-500">${escapeHtml(item.sellingMethod || 'Tier')} • Subtotal: <strong class="text-slate-800">${formatPeso((Number(item.price) || 0) * (Number(item.qty) || 0))}</strong></p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
-                      <button onclick="updateCartQty('${escapeJsArg(item.id)}', -1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">-</button>
+                      <button type="button" onclick="updateCartQty('${escapeJsArg(item.id)}', -1)" title="Decrease quantity" class="w-7 h-7 rounded-lg bg-white border border-slate-300 text-xs font-extrabold hover:bg-slate-100 active:scale-95">-</button>
                       <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
-                      <button onclick="updateCartQty('${escapeJsArg(item.id)}', 1)" class="w-6 h-6 rounded-lg bg-white border border-slate-300 text-xs font-bold hover:bg-slate-100">+</button>
+                      <button type="button" onclick="updateCartQty('${escapeJsArg(item.id)}', 1)" title="Increase quantity" class="w-7 h-7 rounded-lg bg-white border border-slate-300 text-xs font-extrabold hover:bg-slate-100 active:scale-95">+</button>
+                      <button type="button" onclick="updateCartQty('${escapeJsArg(item.id)}', -${Number(item.qty) || 1})" title="Remove item" class="px-2 h-7 rounded-lg bg-rose-50 border border-rose-200 text-[11px] font-bold text-rose-600 hover:bg-rose-100 active:scale-95">✕</button>
                     </div>
                   </div>
                 `).join('')}
@@ -1571,7 +1756,7 @@
                           </div>
                         </td>
                         <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
-                        <td class="py-3 px-4 text-xs font-medium text-slate-700">${escapeHtml(p.sellingMethod || 'Per Piece')}</td>
+                        <td class="py-3 px-4 text-xs font-medium text-slate-700">${escapeHtml(p.sellingLabel || p.sellingMethod || 'Per Piece')} (${Number(p.sellingQty) > 0 ? Number(p.sellingQty) : 1})</td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
                         <td class="py-3 px-4 text-center">
                           <span class="px-2 py-0.5 rounded-full text-xs font-bold ${stockBadgeClass}">${isOut ? '0 (Out)' : isLow ? `${stock} (Low)` : stock}</span>
