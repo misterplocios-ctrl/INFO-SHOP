@@ -303,6 +303,8 @@
     const DEFAULT_STATE = {
       activeView: 'dashboard',
       autoSyncEnabled: true,
+      dailyResetEnabled: true,
+      lastTransactionResetDate: '',
       voidPassword: '',
       categories: ['Beverages', 'Snacks', 'Pantry', 'Household', 'Personal Care'],
       branding: {
@@ -351,6 +353,43 @@
       }
     }
 
+    function getLocalDateStamp(dateObj = new Date()) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function applyDailyTransactionReset(stateObj, notify = false) {
+      if (!stateObj || typeof stateObj !== 'object') return false;
+      const todayStamp = getLocalDateStamp();
+
+      if (stateObj.dailyResetEnabled === false) {
+        if (!stateObj.lastTransactionResetDate) {
+          stateObj.lastTransactionResetDate = todayStamp;
+        }
+        return false;
+      }
+
+      if (!stateObj.lastTransactionResetDate) {
+        stateObj.lastTransactionResetDate = todayStamp;
+        return false;
+      }
+
+      if (stateObj.lastTransactionResetDate !== todayStamp) {
+        stateObj.sales = [];
+        stateObj.gcashTransactions = [];
+        stateObj.reloadTransactions = [];
+        stateObj.expenses = [];
+        stateObj.lastTransactionResetDate = todayStamp;
+        if (notify) {
+          showToast('New day started: daily transactions have been reset.', 'info');
+        }
+        return true;
+      }
+      return false;
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -381,11 +420,13 @@
           : [];
         const mergedCategories = Array.from(new Set([...defaultCategories, ...parsedCategories, ...productCategories]));
 
-        return {
+        const loadedState = {
           ...cloneState(DEFAULT_STATE),
           ...parsed,
           activeView: typeof parsed.activeView === 'string' && parsed.activeView ? parsed.activeView : 'dashboard',
           autoSyncEnabled: typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : true,
+          dailyResetEnabled: typeof parsed.dailyResetEnabled === 'boolean' ? parsed.dailyResetEnabled : true,
+          lastTransactionResetDate: typeof parsed.lastTransactionResetDate === 'string' ? parsed.lastTransactionResetDate : '',
           voidPassword: typeof parsed.voidPassword === 'string' ? parsed.voidPassword : '',
           productSearch: typeof parsed.productSearch === 'string' ? parsed.productSearch : '',
           categories: mergedCategories,
@@ -399,6 +440,8 @@
           gcashTransactions: Array.isArray(parsed.gcashTransactions) ? parsed.gcashTransactions : [],
           reloadTransactions: Array.isArray(parsed.reloadTransactions) ? parsed.reloadTransactions : []
         };
+        applyDailyTransactionReset(loadedState, false);
+        return loadedState;
       } catch (err) {
         console.error('Failed to load state:', err);
         return cloneState(DEFAULT_STATE);
@@ -447,6 +490,8 @@
               ...cloneState(DEFAULT_STATE),
               ...parsed,
               autoSyncEnabled: typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : true,
+              dailyResetEnabled: typeof parsed.dailyResetEnabled === 'boolean' ? parsed.dailyResetEnabled : true,
+              lastTransactionResetDate: typeof parsed.lastTransactionResetDate === 'string' ? parsed.lastTransactionResetDate : appState.lastTransactionResetDate,
               branding: { ...cloneState(DEFAULT_STATE.branding), ...(parsed.branding || {}) },
               activeView: currentView,
               posSearch: currentSearch,
@@ -456,7 +501,11 @@
             updateStockAlertsUI();
           }
         }
+        const didReset = applyDailyTransactionReset(appState, true);
         saveState();
+        if (didReset) {
+          render();
+        }
       } catch (err) {
         console.error('AutoSync tick error:', err);
       }
@@ -481,6 +530,27 @@
         showToast('AutoSync paused.', 'info');
       }
       render();
+    }
+
+    function toggleDailyReset(enabled) {
+      appState.dailyResetEnabled = Boolean(enabled);
+      if (appState.dailyResetEnabled && !appState.lastTransactionResetDate) {
+        appState.lastTransactionResetDate = getLocalDateStamp();
+      }
+      saveState();
+      showToast(appState.dailyResetEnabled ? 'Daily transaction reset enabled.' : 'Daily transaction reset disabled.', 'info');
+      render();
+    }
+
+    function resetDailyTransactionsNow() {
+      appState.sales = [];
+      appState.gcashTransactions = [];
+      appState.reloadTransactions = [];
+      appState.expenses = [];
+      appState.lastTransactionResetDate = getLocalDateStamp();
+      saveState();
+      render();
+      showToast('Today’s transactions have been reset.', 'success');
     }
 
     function exportBackupJson() {
@@ -2559,8 +2629,24 @@
                 <span class="text-xs font-bold text-slate-700">AutoSync</span>
               </label>
             </div>
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <h4 class="font-bold text-slate-800 text-xs sm:text-sm">Daily Transaction Auto-Reset</h4>
+                <p class="text-xs text-slate-500">Automatically clears Sales, GCash, E-Load & Expenses every new day (keeps Products, Inventory & Utang). Last reset: <strong>${escapeHtml(appState.lastTransactionResetDate || getLocalDateStamp())}</strong></p>
+              </div>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none shrink-0">
+                <input
+                  type="checkbox"
+                  ${appState.dailyResetEnabled !== false ? 'checked' : ''}
+                  onchange="toggleDailyReset(this.checked)"
+                  class="w-4 h-4 rounded accent-[#1976D2]"
+                />
+                <span class="text-xs font-bold text-slate-700">Daily Reset</span>
+              </label>
+            </div>
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
               <button type="button" onclick="syncNow()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold">Sync Now</button>
+              <button type="button" onclick="resetDailyTransactionsNow()" class="px-3.5 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold">Reset Transactions Now</button>
               <button type="button" onclick="exportBackupJson()" class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Export Backup (JSON)</button>
               <label class="px-3.5 py-2 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold cursor-pointer">
                 Import Backup (JSON)
