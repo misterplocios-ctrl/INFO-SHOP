@@ -992,13 +992,14 @@
       }
 
       const existing = appState.cart.find(c => c.id === productId);
+      const totalCartQty = appState.cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0) + 1;
       if (existing) {
         if (existing.qty >= stock) {
           showToast(`Max available stock for ${prod.name} is ${stock}.`, 'error');
           return;
         }
         existing.qty += 1;
-        appState.posCartBanner = `Added to cart: ${prod.name} (Qty: ${existing.qty})`;
+        appState.posCartBanner = `Added ${prod.name} (${existing.qty} of this item) • Total in cart: ${totalCartQty}`;
       } else {
         appState.cart.push({
           id: prod.id,
@@ -1008,7 +1009,7 @@
           sellingMethod: prod.sellingMethod || 'Per Piece',
           qty: 1
         });
-        appState.posCartBanner = `Added to cart: ${prod.name} (Qty: 1)`;
+        appState.posCartBanner = `Added ${prod.name} • Total in cart: ${totalCartQty}`;
       }
 
       saveState();
@@ -1951,6 +1952,23 @@
       const expensesTotal = getTotalExpenses();
       const utangTotal = getTotalUtang();
 
+      // Compute sales totals and item quantities grouped by category
+      const categorySalesMap = {};
+      getActiveSales().forEach(sale => {
+        (sale.items || []).forEach(item => {
+          const prod = (appState.products || []).find(p => p.id === item.id);
+          const cat = (prod && prod.category) || item.category || 'Uncategorized';
+          const qty = Number(item.qty) || 0;
+          const lineTotal = (Number(item.price) || 0) * qty;
+          if (!categorySalesMap[cat]) {
+            categorySalesMap[cat] = { category: cat, qty: 0, total: 0 };
+          }
+          categorySalesMap[cat].qty += qty;
+          categorySalesMap[cat].total += lineTotal;
+        });
+      });
+      const categoryBreakdown = Object.values(categorySalesMap).sort((a, b) => b.total - a.total);
+
       return `
         <div class="space-y-5">
           <div>
@@ -1982,6 +2000,26 @@
             <div class="flex justify-between py-2">
               <span class="text-slate-600">Outstanding Customer Utang</span>
               <span class="font-bold text-amber-600">${formatPeso(utangTotal)}</span>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Sales by Category</h3>
+              <span class="text-xs text-slate-400">${categoryBreakdown.length} categories</span>
+            </div>
+            <div class="divide-y divide-slate-100 text-sm">
+              ${categoryBreakdown.length === 0 ? `
+                <p class="py-4 text-center text-xs text-slate-400">No category sales recorded yet.</p>
+              ` : categoryBreakdown.map(entry => `
+                <div class="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="font-semibold text-slate-800">${escapeHtml(entry.category)}</p>
+                    <p class="text-xs text-slate-400">${entry.qty} item(s) sold</p>
+                  </div>
+                  <p class="font-bold text-slate-900">${formatPeso(entry.total)}</p>
+                </div>
+              `).join('')}
             </div>
           </div>
         </div>
