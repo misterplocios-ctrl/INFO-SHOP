@@ -198,6 +198,29 @@
     </div>
   </div>
 
+  <!-- Void Password Modal -->
+  <div id="void-password-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900">Void Transaction Password</h3>
+        <button onclick="closeVoidPasswordModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+      <form id="void-password-form" onsubmit="confirmVoidSaleWithPassword(event)" class="p-5 space-y-4">
+        <input type="hidden" id="void-sale-id" />
+        <p class="text-xs text-slate-500">Enter the void password to void transaction <strong id="void-sale-label" class="text-slate-800"></strong>.</p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="void-password-input" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <p id="void-password-error" class="text-xs text-rose-600 font-medium mt-1 hidden">Incorrect password.</p>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeVoidPasswordModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm">Confirm Void</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // STORAGE & DEFAULT STATE
@@ -273,6 +296,7 @@
     const DEFAULT_STATE = {
       activeView: 'dashboard',
       autoSyncEnabled: true,
+      voidPassword: '',
       categories: ['Beverages', 'Snacks', 'Pantry', 'Household', 'Personal Care'],
       branding: {
         storeName: 'SariPOS Store',
@@ -333,6 +357,7 @@
           ...cloneState(DEFAULT_STATE),
           ...parsed,
           autoSyncEnabled: typeof parsed.autoSyncEnabled === 'boolean' ? parsed.autoSyncEnabled : true,
+          voidPassword: typeof parsed.voidPassword === 'string' ? parsed.voidPassword : '',
           categories: mergedCategories,
           branding: { ...cloneState(DEFAULT_STATE.branding), ...(parsed.branding || {}) },
           products: Array.isArray(parsed.products) ? parsed.products : [],
@@ -1123,7 +1148,7 @@
       openReceiptModal(saleId);
     }
 
-    function voidSaleTransaction(saleId) {
+    function executeVoidSale(saleId) {
       const sale = appState.sales.find(s => s.id === saleId);
       if (!sale || sale.status === 'voided') return;
       sale.status = 'voided';
@@ -1136,6 +1161,53 @@
       saveState();
       showToast(`Transaction ${saleId} voided & stock restored.`, 'info');
       render();
+    }
+
+    function voidSaleTransaction(saleId) {
+      const sale = appState.sales.find(s => s.id === saleId);
+      if (!sale || sale.status === 'voided') return;
+      const modal = document.getElementById('void-password-modal');
+      const idEl = document.getElementById('void-sale-id');
+      const labelEl = document.getElementById('void-sale-label');
+      const inputEl = document.getElementById('void-password-input');
+      const errEl = document.getElementById('void-password-error');
+      if (!modal || !idEl || !inputEl) {
+        executeVoidSale(saleId);
+        return;
+      }
+      idEl.value = saleId;
+      if (labelEl) labelEl.textContent = saleId;
+      inputEl.value = '';
+      if (errEl) errEl.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      inputEl.focus();
+    }
+
+    function closeVoidPasswordModal() {
+      const modal = document.getElementById('void-password-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmVoidSaleWithPassword(event) {
+      event.preventDefault();
+      const saleId = document.getElementById('void-sale-id')?.value || '';
+      const entered = document.getElementById('void-password-input')?.value || '';
+      const errEl = document.getElementById('void-password-error');
+      const expectedPassword = (appState.voidPassword && appState.voidPassword.trim()) ? appState.voidPassword.trim() : '1234';
+
+      if (entered !== expectedPassword) {
+        if (errEl) {
+          errEl.textContent = 'Incorrect password.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      closeVoidPasswordModal();
+      executeVoidSale(saleId);
     }
 
     function openReceiptModal(saleId) {
@@ -2057,8 +2129,10 @@
       const tagline = (document.getElementById('set-tagline')?.value || '').trim();
       const badgeText = (document.getElementById('set-badge')?.value || 'S').trim().slice(0, 2);
       const accentColor = document.getElementById('set-accent')?.value || '#1976D2';
+      const voidPassword = (document.getElementById('set-void-password')?.value || '').trim();
 
       appState.branding = { storeName, tagline, badgeText, accentColor };
+      appState.voidPassword = voidPassword;
       saveState();
       applyStoreBranding();
       showToast('Store settings saved!', 'success');
@@ -2090,6 +2164,10 @@
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tagline</label>
               <input id="set-tagline" type="text" value="${escapeHtml(b.tagline)}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Void Transaction Password (Default: 1234)</label>
+              <input id="set-void-password" type="password" value="${escapeHtml(appState.voidPassword || '')}" placeholder="Leave blank for default 1234" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
