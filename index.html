@@ -91,21 +91,17 @@
   <!-- Main App Shell -->
   <div class="min-h-screen flex flex-col lg:flex-row">
 
-    <!-- LEFT SIDEBAR NAVIGATION (Matches Reference Image) -->
+    <!-- LEFT SIDEBAR NAVIGATION -->
     <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-dvh w-[265px] bg-white border-r border-slate-200 flex flex-col justify-between shadow-2xl lg:shadow-sm -translate-x-full lg:translate-x-0 sidebar-transition overflow-hidden overscroll-contain">
 
-      <!-- Sidebar Top Brand Header ("INFO SHOP" with Shopping Bag Icon) -->
+      <!-- Sidebar Top Brand Header -->
       <div class="flex-1 flex flex-col min-h-0">
         <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-1 select-none cursor-pointer" onclick="navigateTo('dashboard')">
-            <!-- Custom SVG Shopping Bag + INFO SHOP Badge matching screenshot -->
             <div class="relative flex items-center">
               <svg class="w-10 h-10 -mr-3 z-10 drop-shadow-sm" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <!-- Bag Handle -->
                 <path d="M23 21V16C23 11.5817 26.5817 8 31 8C35.4183 8 39 11.5817 39 16V21" stroke="#1E293B" stroke-width="3.5" stroke-linecap="round"/>
-                <!-- Bag Body -->
                 <path d="M16 20H46L49 52C49.2 54.2 47.5 56 45.3 56H16.7C14.5 56 12.8 54.2 13 52L16 20Z" fill="#1E293B"/>
-                <!-- Subtle Highlight -->
                 <circle cx="24" cy="26" r="2" fill="#94A3B8"/>
                 <circle cx="38" cy="26" r="2" fill="#94A3B8"/>
               </svg>
@@ -121,7 +117,7 @@
           </button>
         </div>
 
-        <!-- Navigation Menu Items (Fits cleanly without scrolling) -->
+        <!-- Navigation Menu Items -->
         <nav id="sidebar-nav" class="flex-1 py-1.5 flex flex-col justify-between overflow-hidden">
           <!-- Populated dynamically via JS -->
         </nav>
@@ -152,9 +148,8 @@
             </div>
           </div>
 
-          <!-- Right: Quick POS Shortcut + Reset -->
+          <!-- Right: Stock Alerts + Quick POS + Reset -->
           <div class="flex items-center gap-2 sm:gap-3">
-            <!-- Stock Notification Bell & Dropdown -->
             <div class="relative">
               <button onclick="toggleStockAlertsDropdown()" id="stock-alert-btn" aria-label="Stock alerts" class="relative p-2 rounded-lg bg-blue-800/40 hover:bg-blue-800/70 text-blue-100 hover:text-white transition active:scale-95">
                 <i data-lucide="bell" class="w-4 h-4"></i>
@@ -208,13 +203,11 @@
       </div>
 
       <div class="p-5 space-y-4">
-        <!-- Total Payable Box -->
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 text-center">
           <p class="text-xs font-semibold uppercase tracking-wider text-blue-600">Total Amount Due</p>
           <p id="modal-total-due" class="text-3xl font-extrabold text-slate-900 mt-1">₱0.00</p>
         </div>
 
-        <!-- Payment Method Selection -->
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-2">Payment Method</label>
           <div class="grid grid-cols-3 gap-2" id="payment-methods-grid">
@@ -233,7 +226,6 @@
           </div>
         </div>
 
-        <!-- Cash Tendered Input -->
         <div id="cash-tendered-section">
           <div class="flex justify-between items-center mb-1.5">
             <label for="cash-tendered-input" class="text-xs font-semibold text-slate-600 uppercase">Amount Tendered (₱)</label>
@@ -247,13 +239,11 @@
           <input type="number" id="cash-tendered-input" oninput="calculateChange()" step="0.01" min="0" placeholder="0.00" class="w-full text-xl font-bold px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-[#1976D2]" />
         </div>
 
-        <!-- Change Display -->
         <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-          <span class="text-sm font-semibold text-slate-600">Change (Sukli):</span>
+          <span class="text-sm font-semibold text-slate-600">Change:</span>
           <span id="modal-change-amount" class="text-xl font-extrabold text-emerald-600">₱0.00</span>
         </div>
 
-        <!-- Submit Sale Button -->
         <button onclick="processSale()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md flex items-center justify-center gap-2 transition active:scale-[0.99]">
           <i data-lucide="check-circle-2" class="w-5 h-5"></i>
           <span>Confirm & Print Receipt</span>
@@ -274,7 +264,6 @@
         </button>
       </div>
 
-      <!-- Printable Receipt Area -->
       <div id="printable-receipt" class="p-6 overflow-y-auto font-mono text-xs text-slate-800 space-y-3 bg-white">
         <!-- Populated dynamically -->
       </div>
@@ -333,27 +322,35 @@
             </div>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Cost (₱)</label>
-            <input type="number" id="prod-cost" step="0.01" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input type="number" id="prod-cost" step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Price (₱) *</label>
-            <input type="number" id="prod-price" required step="0.01" min="0" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input type="number" id="prod-price" required step="0.01" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Stock *</label>
-            <input type="number" id="prod-stock" required min="0" value="0" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input type="number" id="prod-stock" required min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Low Stock *</label>
-            <input type="number" id="prod-low-stock" required min="0" value="5" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <input type="number" id="prod-low-stock" required min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
           </div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Product Image URL / Link</label>
-          <input type="url" id="prod-image" placeholder="https://example.com/product.jpg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+          <input type="text" id="prod-image" placeholder="https://example.com/product.jpg" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Or Upload Image from Device</label>
+          <input type="file" id="prod-image-file" accept="image/*" onchange="handleProductImageFileChange(event)" class="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-[#1976D2] hover:file:bg-blue-100" />
+          <div class="mt-2 flex items-center gap-3">
+            <img id="prod-image-preview" src="https://placehold.co/120x120/e2e8f0/334155?text=Preview" alt="Product preview" onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=No+Image';" class="w-14 h-14 rounded-lg border border-slate-200 bg-slate-50 object-contain p-1 shrink-0" />
+            <button type="button" onclick="clearProductImageInput()" class="text-xs font-semibold text-rose-600 hover:underline">Remove Image</button>
+          </div>
         </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">Cancel</button>
@@ -382,9 +379,6 @@
 
   <!-- ================= APPLICATION JAVASCRIPT ================= -->
   <script>
-    // ---------------------------------------------------------
-    // 1. DEFAULT INITIAL STORE STATE (EMPTY / CLEAN START)
-    // ---------------------------------------------------------
     const STORAGE_KEY = 'info_shop_pos_v161_state';
     const LOW_STOCK_THRESHOLD = 5;
 
@@ -396,85 +390,201 @@
       return LOW_STOCK_THRESHOLD;
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function cloneData(obj) {
+      try {
+        if (typeof structuredClone === 'function') {
+          return structuredClone(obj);
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold pointer-events-auto transition-opacity ${styles[type] || styles.info}`;
+      toast.textContent = String(message || '');
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 250);
+      }, 2600);
+    }
+
+    function toggleSidebar(forceOpen = null) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      if (!sidebar || !backdrop) return;
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
+      if (shouldOpen) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function applyStoreBranding() {
+      const settings = appState.storeSettings || DEFAULT_SETTINGS;
+      const storeName = settings.storeName || 'INFO SHOP';
+      const branchName = settings.branchName || 'Main Store';
+      const brandEl = document.getElementById('sidebar-brand-name');
+      const subEl = document.getElementById('header-store-subtitle');
+      if (brandEl) brandEl.textContent = storeName;
+      if (subEl) subEl.textContent = `${storeName} Cloud POS • Branch: ${branchName}`;
+      document.title = `${storeName} - Cloud POS & Retail Management`;
+    }
+
+    function updateStockAlertsUI() {
+      const badge = document.getElementById('stock-alert-badge');
+      const listEl = document.getElementById('stock-alerts-list');
+      const lowItems = (appState.products || []).filter(p => (Number(p.stock) || 0) <= getProductLowStockLimit(p));
+
+      if (badge) {
+        if (lowItems.length > 0) {
+          badge.textContent = String(lowItems.length);
+          badge.classList.remove('hidden');
+          badge.classList.add('inline-flex');
+        } else {
+          badge.classList.add('hidden');
+          badge.classList.remove('inline-flex');
+        }
+      }
+
+      if (listEl) {
+        if (lowItems.length === 0) {
+          listEl.innerHTML = `<div class="p-4 text-center text-slate-400">All product stocks are healthy.</div>`;
+        } else {
+          listEl.innerHTML = lowItems.map(p => `
+            <div class="px-4 py-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
+                <p class="text-[11px] text-slate-500">Alert limit: ${getProductLowStockLimit(p)}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-[11px] shrink-0">
+                ${Number(p.stock) || 0} left
+              </span>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function toggleStockAlertsDropdown(forceOpen = null) {
+      const dd = document.getElementById('stock-alerts-dropdown');
+      if (!dd) return;
+      const isHidden = dd.classList.contains('hidden');
+      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isHidden;
+      dd.classList.toggle('hidden', !shouldOpen);
+    }
+
+    function navigateTo(routeId) {
+      appState.activeRoute = routeId || 'dashboard';
+      saveState();
+      toggleSidebar(false);
+      toggleStockAlertsDropdown(false);
+      render();
+    }
+
     const DEFAULT_SETTINGS = {
       storeName: 'INFO SHOP',
       branchName: 'Main Store',
       address: 'Naic, Cavite, Philippines',
-      receiptFooter: 'Salamat po sa pagbili!'
+      receiptFooter: 'Thank you for shopping!'
     };
 
     const DEFAULT_STATE = {
-      currentPage: 'dashboard',
-      dashboardDate: '2026-12-12',
+      activeRoute: 'dashboard',
+      dashboardDate: new Date().toISOString().slice(0, 10),
       posSearch: '',
       posCategory: 'All',
-      posDiscountType: 'fixed',
-      posDiscountValue: 0,
-      selectedPaymentMethod: 'Cash',
-      drawerStatus: 'Open',
-      drawerOpeningCash: 0,
+      posDiscountPercent: 0,
+      cart: [],
+      paymentMethod: 'Cash',
       products: [],
       sales: [],
       customers: [],
       suppliers: [],
       expenses: [],
-      reloads: [],
-      cart: [],
+      gcashLogs: [],
+      reloadLogs: [],
       storeSettings: { ...DEFAULT_SETTINGS }
     };
 
-    let appState = structuredClone(DEFAULT_STATE);
-    let previousStockStatusMap = new Map();
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', activeBg: '#1976D2', iconColor: '#1976D2' },
+      { id: 'pos', label: 'POS', icon: 'calculator', activeBg: '#1976D2', iconColor: '#0F172A' },
+      { id: 'products', label: 'Products', icon: 'package', activeBg: '#1976D2', iconColor: '#D97706' },
+      { id: 'sales', label: 'Sales', icon: 'receipt', activeBg: '#1976D2', iconColor: '#7C3AED' },
+      { id: 'customers', label: 'Customers', icon: 'users', activeBg: '#1976D2', iconColor: '#E11D48' },
+      { id: 'suppliers', label: 'Utang', icon: 'book-open', activeBg: '#1976D2', iconColor: '#059669' },
+      { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: '#1976D2', iconColor: '#F97316' },
+      { id: 'gcash', label: 'GCash', icon: 'smartphone', activeBg: '#1976D2', iconColor: '#0284C7' },
+      { id: 'reload', label: 'Reload', icon: 'refresh-cw', activeBg: '#1976D2', iconColor: '#0D9488' },
+      { id: 'inventory', label: 'Inventory', icon: 'clipboard-list', activeBg: '#1976D2', iconColor: '#2563EB' },
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3', activeBg: '#1976D2', iconColor: '#4F46E5' },
+      { id: 'settings', label: 'Settings', icon: 'settings', activeBg: '#1976D2', iconColor: '#475569' }
+    ];
 
-    // ---------------------------------------------------------
-    // 2. STATE PERSISTENCE & UTILITIES
-    // ---------------------------------------------------------
+    let appState = loadState();
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState = {
-            ...structuredClone(DEFAULT_STATE),
-            ...parsed,
-            storeSettings: {
-              ...DEFAULT_SETTINGS,
-              ...(parsed.storeSettings || {})
-            },
-            products: Array.isArray(parsed.products) ? parsed.products : [],
-            sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-            customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-            suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-            reloads: Array.isArray(parsed.reloads) ? parsed.reloads : [],
-            cart: Array.isArray(parsed.cart) ? parsed.cart : []
-          };
+        if (!raw) {
+          return cloneData(DEFAULT_STATE);
         }
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneData(DEFAULT_STATE),
+          ...parsed,
+          cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+          products: Array.isArray(parsed.products) ? parsed.products : [],
+          sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+          gcashLogs: Array.isArray(parsed.gcashLogs) ? parsed.gcashLogs : [],
+          reloadLogs: Array.isArray(parsed.reloadLogs) ? parsed.reloadLogs : [],
+          storeSettings: {
+            ...DEFAULT_SETTINGS,
+            ...(parsed.storeSettings || {})
+          }
+        };
       } catch (err) {
-        console.error('Failed to load state:', err);
-        appState = structuredClone(DEFAULT_STATE);
+        return cloneData(DEFAULT_STATE);
       }
-      applyStoreBranding();
     }
 
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (err) {
-        console.error('Failed to save state:', err);
+        showToast('Unable to save to browser storage.', 'warning');
       }
     }
 
-    function applyStoreBranding() {
-      const settings = appState.storeSettings || DEFAULT_SETTINGS;
-      const storeName = (settings.storeName || 'INFO SHOP').trim() || 'INFO SHOP';
-      const branchName = (settings.branchName || 'Main Store').trim() || 'Main Store';
-      const brandEl = document.getElementById('sidebar-brand-name');
-      const subEl = document.getElementById('header-store-subtitle');
-      if (brandEl) brandEl.textContent = storeName.toUpperCase();
-      if (subEl) subEl.textContent = `${storeName} POS • Branch: ${branchName}`;
-      document.title = `${storeName} - POS & Retail Management`;
-    }
+    window.addEventListener('beforeunload', () => {
+      saveState();
+    });
 
     function formatPeso(amount) {
       const num = Number(amount) || 0;
@@ -484,474 +594,324 @@
       });
     }
 
-    function getProductFallbackImage(name = 'Product') {
-      const label = encodeURIComponent(String(name || 'Item').slice(0, 14));
-      return `https://placehold.co/240x240/e2e8f0/334155?text=${label}`;
-    }
-
-    function resolveProductImage(product) {
-      const url = (product && typeof product.image === 'string') ? product.image.trim() : '';
-      if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-        return url;
+    function getProductImageUrl(product) {
+      const raw = product && typeof product.image === 'string' ? product.image.trim() : '';
+      if (raw) {
+        if (/^(https?:\/\/|data:image\/)/i.test(raw)) {
+          return raw;
+        }
+        return 'https://' + raw.replace(/^\/+/, '');
       }
-      return getProductFallbackImage(product ? product.name : 'Item');
+      const label = encodeURIComponent((product && product.name) ? product.name.slice(0, 18) : 'Product');
+      return `https://placehold.co/300x200/e2e8f0/334155?text=${label}`;
     }
 
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const toast = document.createElement('div');
-      const styles = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-rose-600 text-white',
-        warning: 'bg-amber-500 text-slate-950',
-        info: 'bg-slate-800 text-white'
+    function normalizeImageInputUrl(urlStr) {
+      const trimmed = String(urlStr || '').trim();
+      if (!trimmed) return '';
+      if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) {
+        return trimmed;
+      }
+      return 'https://' + trimmed.replace(/^\/+/, '');
+    }
+
+    function handleProductImageFileChange(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.', 'warning');
+        event.target.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const imgEl = document.getElementById('prod-image');
+        const previewEl = document.getElementById('prod-image-preview');
+        if (imgEl) imgEl.value = result;
+        if (previewEl) previewEl.src = result || 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
       };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center justify-between gap-2 transition-all ${styles[type] || styles.info}`;
-      toast.innerHTML = `<span>${message}</span>`;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-1');
-        setTimeout(() => toast.remove(), 220);
-      }, 2800);
+      reader.readAsDataURL(file);
     }
 
-    // ---------------------------------------------------------
-    // 3. STOCK ALERTS & MODAL / DRAWER CONTROLS
-    // ---------------------------------------------------------
-    function getStockAlerts() {
-      const outOfStock = [];
-      const lowStock = [];
-      (appState.products || []).forEach(p => {
-        const qty = Number(p.stock) || 0;
-        const limit = getProductLowStockLimit(p);
-        if (qty <= 0) {
-          outOfStock.push(p);
-        } else if (qty <= limit) {
-          lowStock.push(p);
-        }
-      });
-      return { outOfStock, lowStock, totalAlerts: outOfStock.length + lowStock.length };
+    function clearProductImageInput() {
+      const imgEl = document.getElementById('prod-image');
+      const fileEl = document.getElementById('prod-image-file');
+      const previewEl = document.getElementById('prod-image-preview');
+      if (imgEl) imgEl.value = '';
+      if (fileEl) fileEl.value = '';
+      if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
     }
 
-    function updateStockAlertsUI() {
-      const badge = document.getElementById('stock-alert-badge');
-      const list = document.getElementById('stock-alerts-list');
-      const { outOfStock, lowStock, totalAlerts } = getStockAlerts();
-
-      if (badge) {
-        if (totalAlerts > 0) {
-          badge.textContent = String(totalAlerts);
-          badge.classList.remove('hidden');
-          badge.classList.add('flex');
-        } else {
-          badge.classList.add('hidden');
-          badge.classList.remove('flex');
-        }
-      }
-
-      if (list) {
-        if (totalAlerts === 0) {
-          list.innerHTML = `<div class="p-4 text-center text-slate-400">All products have healthy stock levels.</div>`;
-        } else {
-          const rows = [
-            ...outOfStock.map(p => `
-              <div class="p-3 flex items-center justify-between gap-2 bg-rose-50/50">
-                <div>
-                  <p class="font-bold text-slate-800">${p.name}</p>
-                  <p class="text-[11px] font-semibold text-rose-600">Out of Stock (0 left)</p>
-                </div>
-                <button onclick="openProductModal('${p.id}'); toggleStockAlertsDropdown(false);" class="px-2 py-1 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Restock</button>
-              </div>
-            `),
-            ...lowStock.map(p => `
-              <div class="p-3 flex items-center justify-between gap-2 bg-amber-50/40">
-                <div>
-                  <p class="font-bold text-slate-800">${p.name}</p>
-                  <p class="text-[11px] font-semibold text-amber-700">Low Stock (${p.stock} left)</p>
-                </div>
-                <button onclick="openProductModal('${p.id}'); toggleStockAlertsDropdown(false);" class="px-2 py-1 rounded bg-white border border-slate-200 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Restock</button>
-              </div>
-            `)
-          ];
-          list.innerHTML = rows.join('');
-        }
-      }
-    }
-
-    function checkAndNotifyStockChanges(shouldToast = true) {
-      const nextMap = new Map();
-      (appState.products || []).forEach(p => {
-        const qty = Number(p.stock) || 0;
-        const limit = getProductLowStockLimit(p);
-        const status = qty <= 0 ? 'out' : (qty <= limit ? 'low' : 'ok');
-        nextMap.set(String(p.id), status);
-
-        if (shouldToast) {
-          const prevStatus = previousStockStatusMap.get(String(p.id));
-          if (status === 'out' && prevStatus !== 'out') {
-            showToast(`${p.name} is now OUT OF STOCK!`, 'error');
-          } else if (status === 'low' && prevStatus !== 'low' && prevStatus !== 'out') {
-            showToast(`${p.name} is LOW ON STOCK (${qty} left).`, 'warning');
-          }
-        }
-      });
-      previousStockStatusMap = nextMap;
-      updateStockAlertsUI();
-    }
-
-    function toggleStockAlertsDropdown(forceState = null) {
-      const dropdown = document.getElementById('stock-alerts-dropdown');
-      if (!dropdown) return;
-      const isHidden = dropdown.classList.contains('hidden');
-      const open = forceState !== null ? forceState : isHidden;
-      if (open) {
-        updateStockAlertsUI();
-        dropdown.classList.remove('hidden');
-      } else {
-        dropdown.classList.add('hidden');
-      }
-    }
-
-    function updateBodyScrollLock() {
-      const sidebar = document.getElementById('app-sidebar');
-      const isMobileDrawerOpen = sidebar && !sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024;
-      const anyModalOpen = Array.from(document.querySelectorAll('#checkout-modal, #receipt-modal, #product-modal, #reset-modal'))
-        .some(el => !el.classList.contains('hidden'));
-      document.body.classList.toggle('overflow-hidden', Boolean(isMobileDrawerOpen || anyModalOpen));
-    }
-
-    function toggleSidebar(forceOpen = null) {
-      const sidebar = document.getElementById('app-sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      if (!sidebar || !backdrop) return;
-      const currentlyClosed = sidebar.classList.contains('-translate-x-full');
-      const shouldOpen = forceOpen !== null ? forceOpen : currentlyClosed;
-
-      if (shouldOpen) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
-      updateBodyScrollLock();
-    }
-
-    function openModal(modalId) {
-      const modal = document.getElementById(modalId);
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      updateBodyScrollLock();
-      if (window.lucide) lucide.createIcons();
-    }
-
-    function closeModal(modalId) {
-      const modal = document.getElementById(modalId);
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      updateBodyScrollLock();
-    }
-
-    function resetDemoDataModal() {
-      openModal('reset-modal');
-    }
-
-    function confirmResetDemoData() {
-      appState = structuredClone(DEFAULT_STATE);
-      localStorage.removeItem(STORAGE_KEY);
-      applyStoreBranding();
-      checkAndNotifyStockChanges(false);
-      closeModal('reset-modal');
-      showToast('Store data has been reset.', 'info');
-      render();
-    }
-
-    // ---------------------------------------------------------
-    // 4. NAVIGATION & SIDEBAR RENDERING
-    // ---------------------------------------------------------
-    const NAV_ITEMS = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'layout-grid', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'pos', label: 'POS', icon: 'calculator', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'products', label: 'Products', icon: 'package', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'sales', label: 'Sales', icon: 'circle-dollar-sign', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'drawer', label: 'Cash Drawer', icon: 'briefcase', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'customers', label: 'Customers', icon: 'users', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'suppliers', label: 'Utang', icon: 'file-text', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'inventory', label: 'Inventory', icon: 'boxes', activeBg: 'bg-[#6875F5] text-white' },
-      { id: 'collections', label: 'Collections', icon: 'network', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'reloads', label: 'GCash', icon: 'smartphone', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'settings', label: 'Settings', icon: 'settings', activeBg: 'bg-[#1976D2] text-white' }
-    ];
-
-    function navigateTo(pageId) {
-      appState.currentPage = pageId;
-      saveState();
-      toggleSidebar(false);
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderSidebarNav() {
+    function renderSidebar() {
       const nav = document.getElementById('sidebar-nav');
       if (!nav) return;
+
       nav.innerHTML = NAV_ITEMS.map(item => {
-        const isActive = appState.currentPage === item.id;
+        const isActive = appState.activeRoute === item.id;
         return `
-          <button onclick="navigateTo('${item.id}')" class="w-full flex items-center gap-3.5 px-5 py-2 text-left text-[14px] font-medium transition ${
-            isActive ? `${item.activeBg} font-semibold shadow-2xs` : 'text-slate-700 hover:bg-slate-100'
-          }">
-            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}"></i>
-            <span class="truncate">${item.label}</span>
+          <button
+            type="button"
+            onclick="navigateTo('${item.id}')"
+            class="w-full px-5 py-2 flex items-center gap-3.5 text-left text-sm font-semibold transition ${
+              isActive
+                ? 'bg-[#1976D2] text-white shadow-xs'
+                : 'text-slate-700 hover:bg-slate-100'
+            }"
+          >
+            <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0" style="color: ${isActive ? '#FFFFFF' : item.iconColor};"></i>
+            <span class="truncate">${escapeHtml(item.label)}</span>
           </button>
         `;
       }).join('');
     }
 
-    function render() {
-      renderSidebarNav();
-      updateStockAlertsUI();
+    function getMetricsForDate(dateStr) {
+      const targetDate = dateStr || appState.dashboardDate || new Date().toISOString().slice(0, 10);
+      const daySales = (appState.sales || []).filter(s => s.date === targetDate && !s.voided);
+      const totalSales = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
 
-      const currentNav = NAV_ITEMS.find(n => n.id === appState.currentPage) || NAV_ITEMS[0];
-      const titleEl = document.getElementById('header-page-title');
-      if (titleEl) titleEl.textContent = currentNav.label;
+      let grossProfit = 0;
+      daySales.forEach(sale => {
+        (sale.items || []).forEach(item => {
+          const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
+          const cost = prod ? (Number(prod.cost) || 0) : (Number(item.cost) || 0);
+          const price = Number(item.price) || 0;
+          const qty = Number(item.qty) || 0;
+          grossProfit += (price - cost) * qty;
+        });
+      });
 
-      const main = document.getElementById('main-content');
-      if (!main) return;
+      const dayExpenses = (appState.expenses || [])
+        .filter(e => e.date === targetDate)
+        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
-      switch (appState.currentPage) {
-        case 'dashboard':
-          main.innerHTML = renderDashboardView();
-          break;
-        case 'pos':
-          main.innerHTML = renderPosView();
-          break;
-        case 'products':
-          main.innerHTML = renderProductsView();
-          break;
-        case 'sales':
-          main.innerHTML = renderSalesView();
-          break;
-        case 'drawer':
-          main.innerHTML = renderCashDrawerView();
-          break;
-        case 'customers':
-          main.innerHTML = renderCustomersView();
-          break;
-        case 'suppliers':
-          main.innerHTML = renderUtangView();
-          break;
-        case 'inventory':
-          main.innerHTML = renderInventoryView();
-          break;
-        case 'collections':
-          main.innerHTML = renderCollectionsView();
-          break;
-        case 'expenses':
-          main.innerHTML = renderExpensesView();
-          break;
-        case 'reloads':
-          main.innerHTML = renderReloadsView();
-          break;
-        case 'settings':
-          main.innerHTML = renderSettingsView();
-          break;
-        default:
-          main.innerHTML = renderDashboardView();
-      }
+      const netIncome = grossProfit - dayExpenses;
 
-      if (window.lucide) {
-        lucide.createIcons();
-      }
+      const lowStockCount = (appState.products || []).filter(p => {
+        const stock = Number(p.stock) || 0;
+        return stock <= getProductLowStockLimit(p);
+      }).length;
+
+      return {
+        totalSales,
+        grossProfit,
+        netIncome,
+        lowStockCount,
+        daySalesCount: daySales.length
+      };
     }
 
-    // ---------------------------------------------------------
-    // 5. DASHBOARD VIEW
-    // ---------------------------------------------------------
     function renderDashboardView() {
-      const totalSales = (appState.sales || []).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const totalOrders = (appState.sales || []).length;
-      const totalExpenses = (appState.expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      const lowStockCount = (appState.products || []).filter(p => (Number(p.stock) || 0) <= getProductLowStockLimit(p)).length;
+      const dateVal = appState.dashboardDate || new Date().toISOString().slice(0, 10);
+      const metrics = getMetricsForDate(dateVal);
+
+      const cards = [
+        {
+          title: 'Total Sales',
+          value: formatPeso(metrics.totalSales),
+          bg: '#64B5F6',
+          icon: 'trending-up',
+          route: 'sales'
+        },
+        {
+          title: 'Gross Profit',
+          value: formatPeso(metrics.grossProfit),
+          bg: '#DCE775',
+          icon: 'coins',
+          route: 'reports'
+        },
+        {
+          title: 'Net Income',
+          value: formatPeso(metrics.netIncome),
+          bg: '#81C784',
+          icon: 'piggy-bank',
+          route: 'reports'
+        },
+        {
+          title: 'Low Stock Alerts',
+          value: String(metrics.lowStockCount),
+          bg: '#E57373',
+          icon: 'alert-circle',
+          route: 'inventory'
+        }
+      ];
 
       return `
         <div class="space-y-5">
-          <!-- KPI Summary Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            <div onclick="navigateTo('sales')" class="cursor-pointer rounded-2xl p-5 bg-[#64B5F6] text-slate-900 shadow-xs hover:brightness-98 transition flex items-center justify-between">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider opacity-80">Total Sales</p>
-                <p class="text-2xl sm:text-3xl font-extrabold mt-1">${formatPeso(totalSales)}</p>
-                <p class="text-xs font-medium mt-1 opacity-75">${totalOrders} completed orders</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-white/30 flex items-center justify-center">
-                <i data-lucide="banknote" class="w-6 h-6 text-slate-900"></i>
-              </div>
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-800">Store Overview</h2>
+              <p class="text-xs text-slate-500">Daily summary for sales, profit, net income, and stock alerts.</p>
             </div>
-
-            <div onclick="navigateTo('expenses')" class="cursor-pointer rounded-2xl p-5 bg-[#DCE775] text-slate-900 shadow-xs hover:brightness-98 transition flex items-center justify-between">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider opacity-80">Expenses</p>
-                <p class="text-2xl sm:text-3xl font-extrabold mt-1">${formatPeso(totalExpenses)}</p>
-                <p class="text-xs font-medium mt-1 opacity-75">${(appState.expenses || []).length} expense entries</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-white/35 flex items-center justify-center">
-                <i data-lucide="trending-down" class="w-6 h-6 text-slate-900"></i>
-              </div>
-            </div>
-
-            <div onclick="navigateTo('inventory')" class="cursor-pointer rounded-2xl p-5 bg-[#81C784] text-slate-900 shadow-xs hover:brightness-98 transition flex items-center justify-between">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider opacity-80">Products</p>
-                <p class="text-2xl sm:text-3xl font-extrabold mt-1">${(appState.products || []).length}</p>
-                <p class="text-xs font-medium mt-1 opacity-75">${lowStockCount} low / out of stock</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-white/35 flex items-center justify-center">
-                <i data-lucide="package-check" class="w-6 h-6 text-slate-900"></i>
-              </div>
-            </div>
-
-            <div onclick="navigateTo('customers')" class="cursor-pointer rounded-2xl p-5 bg-[#E57373] text-slate-900 shadow-xs hover:brightness-98 transition flex items-center justify-between">
-              <div>
-                <p class="text-xs font-bold uppercase tracking-wider opacity-80">Customers</p>
-                <p class="text-2xl sm:text-3xl font-extrabold mt-1">${(appState.customers || []).length}</p>
-                <p class="text-xs font-medium mt-1 opacity-75">Registered buyers</p>
-              </div>
-              <div class="w-12 h-12 rounded-2xl bg-white/35 flex items-center justify-center">
-                <i data-lucide="user-check" class="w-6 h-6 text-slate-900"></i>
-              </div>
+            <div class="flex items-center gap-2">
+              <label for="dashboard-date-input" class="text-xs font-semibold text-slate-600">Date:</label>
+              <input
+                type="date"
+                id="dashboard-date-input"
+                value="${escapeHtml(dateVal)}"
+                onchange="onDashboardDateChange(this.value)"
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1976D2]"
+              />
             </div>
           </div>
 
-          <!-- Filter Bar + Recent Sales -->
-          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 class="font-bold text-slate-800 text-base">Recent Transactions</h2>
-                <p class="text-xs text-slate-500">Latest POS receipts recorded in your store</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <label for="dash-date" class="text-xs font-semibold text-slate-500">End Date:</label>
-                <input type="date" id="dash-date" value="${appState.dashboardDate || '2026-12-12'}" onchange="appState.dashboardDate = this.value; saveState();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700" />
-              </div>
-            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            ${cards.map(c => `
+              <button
+                type="button"
+                onclick="navigateTo('${c.route}')"
+                style="background-color: ${c.bg};"
+                class="text-left rounded-2xl p-5 text-slate-900 shadow-xs hover:shadow-md transition active:scale-[0.99] flex items-center justify-between gap-3"
+              >
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-800/80">${escapeHtml(c.title)}</p>
+                  <p class="text-2xl sm:text-3xl font-extrabold mt-1.5 tracking-tight">${escapeHtml(c.value)}</p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-white/40 flex items-center justify-center shrink-0">
+                  <i data-lucide="${c.icon}" class="w-6 h-6 text-slate-900"></i>
+                </div>
+              </button>
+            `).join('')}
+          </div>
 
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-2.5 px-3">Invoice</th>
-                    <th class="py-2.5 px-3">Date</th>
-                    <th class="py-2.5 px-3">Method</th>
-                    <th class="py-2.5 px-3 text-right">Total</th>
-                    <th class="py-2.5 px-3 text-center">Receipt</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-sm">
-                  ${(appState.sales || []).length === 0 ? `
-                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No recent transactions yet. Open POS to start selling.</td></tr>
-                  ` : (appState.sales || []).slice(0, 6).map(s => `
-                    <tr class="hover:bg-slate-50/70">
-                      <td class="py-2.5 px-3 font-mono font-bold text-xs">${s.id}</td>
-                      <td class="py-2.5 px-3 text-xs text-slate-600">${s.date}</td>
-                      <td class="py-2.5 px-3 text-xs font-semibold text-[#1976D2]">${s.method}</td>
-                      <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatPeso(s.total)}</td>
-                      <td class="py-2.5 px-3 text-center">
-                        <button onclick="viewReceipt('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">View</button>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Recent Transactions (${escapeHtml(dateVal)})</h3>
+              <button onclick="navigateTo('pos')" class="text-xs font-bold text-[#1976D2] hover:underline">+ New POS Sale</button>
             </div>
+            ${renderRecentSalesMiniTable(dateVal)}
           </div>
         </div>
       `;
     }
 
-    // ---------------------------------------------------------
-    // 6. POS TERMINAL VIEW
-    // ---------------------------------------------------------
-    function renderPosView() {
-      const defaultCats = ['Beverages', 'Snacks & Noodles', 'Canned Goods', 'Personal Care', 'Household', 'E-Load / Digital'];
-      const productCats = (appState.products || []).map(p => p.category).filter(Boolean);
-      const categories = ['All', ...new Set([...defaultCats, ...productCats])];
+    function renderRecentSalesMiniTable(dateVal) {
+      const sales = (appState.sales || []).filter(s => s.date === dateVal).slice(0, 6);
+      if (sales.length === 0) {
+        return `<p class="text-xs text-slate-400 py-6 text-center">No sales recorded on this date yet.</p>`;
+      }
+      return `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-100 text-[11px] uppercase text-slate-400">
+                <th class="py-2 pr-3">Receipt #</th>
+                <th class="py-2 px-3">Method</th>
+                <th class="py-2 px-3 text-right">Total</th>
+                <th class="py-2 pl-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 text-xs">
+              ${sales.map(s => {
+                const isVoided = Boolean(s.voided);
+                return `
+                <tr class="${isVoided ? 'bg-rose-50/40 text-slate-400' : ''}">
+                  <td class="py-2.5 pr-3 font-mono font-semibold ${isVoided ? 'line-through text-rose-500' : 'text-slate-700'}">${escapeHtml(s.id)} ${isVoided ? '<span class="ml-1 text-[10px] font-sans font-bold uppercase no-underline px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">Void</span>' : ''}</td>
+                  <td class="py-2.5 px-3 ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.method || 'Cash')}</td>
+                  <td class="py-2.5 px-3 text-right font-bold ${isVoided ? 'line-through' : 'text-slate-900'}">${formatPeso(s.total)}</td>
+                  <td class="py-2.5 pl-3 text-right whitespace-nowrap">
+                    <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="text-[#1976D2] font-semibold hover:underline mr-2">View</button>
+                    ${!isVoided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="text-rose-600 font-semibold hover:underline">Void</button>` : ''}
+                  </td>
+                </tr>
+              `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
 
-      const searchTerm = (appState.posSearch || '').trim().toLowerCase();
+    function onDashboardDateChange(val) {
+      appState.dashboardDate = val || new Date().toISOString().slice(0, 10);
+      saveState();
+      render();
+    }
+
+    function renderPosView() {
+      const categories = ['All', ...Array.from(new Set((appState.products || []).map(p => p.category).filter(Boolean)))];
+      const searchLower = (appState.posSearch || '').trim().toLowerCase();
+
       const filteredProducts = (appState.products || []).filter(p => {
         const matchesCat = appState.posCategory === 'All' || p.category === appState.posCategory;
-        const matchesSearch = !searchTerm ||
-          String(p.name || '').toLowerCase().includes(searchTerm) ||
-          String(p.sku || '').toLowerCase().includes(searchTerm);
+        const matchesSearch = !searchLower ||
+          String(p.name || '').toLowerCase().includes(searchLower) ||
+          String(p.sku || '').toLowerCase().includes(searchLower);
         return matchesCat && matchesSearch;
       });
 
-      const { subtotal, discountAmount, total } = calculateCartTotals();
-      const totalCartItems = (appState.cart || []).reduce((sum, i) => sum + (Number(i.qty) || 0), 0);
+      const cartSubtotal = (appState.cart || []).reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
+      const discountPct = Math.max(0, Math.min(100, Number(appState.posDiscountPercent) || 0));
+      const discountAmt = cartSubtotal * (discountPct / 100);
+      const cartTotal = Math.max(0, cartSubtotal - discountAmt);
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          <!-- LEFT: Product Catalog -->
-          <div class="lg:col-span-7 xl:col-span-8 space-y-4">
-            <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80 space-y-3">
-              <div class="flex flex-col sm:flex-row gap-2.5">
-                <div class="relative flex-1">
-                  <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                  <input id="pos-search-input" type="text" value="${appState.posSearch || ''}" oninput="updatePosSearch(this.value)" placeholder="Search product name or SKU..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1976D2]" />
-                </div>
-                <button onclick="openProductModal()" class="px-4 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1976D2] font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 shrink-0">
-                  <i data-lucide="plus" class="w-4 h-4"></i> Add Item
-                </button>
+          <!-- Left: Product Catalog -->
+          <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4">
+            <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input
+                  type="text"
+                  value="${escapeHtml(appState.posSearch || '')}"
+                  oninput="updatePosSearch(this.value)"
+                  placeholder="Search product name or SKU..."
+                  class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1976D2]"
+                />
               </div>
-
-              <!-- Category Pills -->
-              <div class="flex items-center gap-2 overflow-x-auto pb-1">
-                ${categories.map(cat => {
-                  const active = appState.posCategory === cat;
-                  return `
-                    <button onclick="updatePosCategory('${cat.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-                      active ? 'bg-[#1976D2] text-white shadow-2xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }">${cat}</button>
-                  `;
-                }).join('')}
-              </div>
+              <button onclick="openProductModal()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1976D2] font-semibold text-xs sm:text-sm shrink-0">
+                + Add Product
+              </button>
             </div>
 
-            <!-- Product Grid -->
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${categories.map(cat => {
+                const active = appState.posCategory === cat;
+                return `
+                  <button
+                    type="button"
+                    onclick="setPosCategory('${escapeHtml(cat)}')"
+                    class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                      active ? 'bg-[#1976D2] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }"
+                  >${escapeHtml(cat)}</button>
+                `;
+              }).join('')}
+            </div>
+
             ${filteredProducts.length === 0 ? `
-              <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/80 space-y-3">
-                <p class="text-slate-500 font-medium text-sm">No products found.</p>
-                <button onclick="openProductModal()" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs font-semibold">+ Add Product</button>
+              <div class="py-12 text-center space-y-2">
+                <p class="text-sm font-semibold text-slate-500">No products found.</p>
+                <p class="text-xs text-slate-400">Click "+ Add Product" to add items to your store catalog.</p>
               </div>
             ` : `
               <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 ${filteredProducts.map(p => {
-                  const qty = Number(p.stock) || 0;
-                  const limit = getProductLowStockLimit(p);
-                  const out = qty <= 0;
-                  const low = !out && qty <= limit;
-                  const imgSrc = resolveProductImage(p);
-                  const fallbackSrc = getProductFallbackImage(p.name);
-
+                  const stock = Number(p.stock) || 0;
+                  const outOfStock = stock <= 0;
                   return `
-                    <button type="button" onclick="addToCart('${p.id}')" ${out ? 'disabled' : ''} class="text-left bg-white rounded-2xl p-3 border border-slate-200/90 hover:border-[#1976D2] shadow-2xs hover:shadow-md transition flex flex-col justify-between group ${out ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer active:scale-[0.99]'}">
+                    <button
+                      type="button"
+                      ${outOfStock ? 'disabled' : `onclick="addToCart('${escapeHtml(p.id)}')"`}
+                      class="group text-left bg-slate-50/70 hover:bg-blue-50/50 border border-slate-200/80 rounded-xl p-2.5 flex flex-col justify-between transition ${
+                        outOfStock ? 'opacity-50 cursor-not-allowed' : 'active:scale-[0.98]'
+                      }"
+                    >
                       <div>
-                        <div class="w-full h-28 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center overflow-hidden mb-2.5">
-                          <img src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackSrc}';" class="w-full h-full object-contain p-1.5" />
+                        <div class="h-24 w-full bg-white rounded-lg border border-slate-100 flex items-center justify-center p-1.5 mb-2 overflow-hidden">
+                          <img
+                            src="${escapeHtml(getProductImageUrl(p))}"
+                            alt="${escapeHtml(p.name)}"
+                            onerror="this.onerror=null;this.src='https://placehold.co/300x200/e2e8f0/334155?text=Item';"
+                            class="max-h-full max-w-full object-contain"
+                          />
                         </div>
-                        <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2 group-hover:text-[#1976D2]">${p.name}</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">${p.category}</p>
+                        <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Stock: ${stock}</p>
                       </div>
-
-                      <div class="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between gap-1">
-                        <span class="font-extrabold text-sm text-[#1976D2]">${formatPeso(p.price)}</span>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                          out ? 'bg-rose-100 text-rose-700' : (low ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')
-                        }">${out ? 'Out' : `${qty} left`}</span>
-                      </div>
+                      <p class="font-extrabold text-[#1976D2] text-sm mt-2">${formatPeso(p.price)}</p>
                     </button>
                   `;
                 }).join('')}
@@ -959,65 +919,68 @@
             `}
           </div>
 
-          <!-- RIGHT: Cart & Checkout -->
-          <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden lg:sticky lg:top-20">
-            <div class="px-4 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-              <div class="flex items-center gap-2">
+          <!-- Right: Cart Panel -->
+          <div class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="font-bold text-slate-800 text-base flex items-center gap-2">
                 <i data-lucide="shopping-cart" class="w-4 h-4 text-[#1976D2]"></i>
-                <h2 class="font-bold text-slate-800 text-sm">Current Order (${totalCartItems})</h2>
-              </div>
+                <span>Current Order</span>
+              </h3>
               ${(appState.cart || []).length > 0 ? `
                 <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:underline">Clear</button>
               ` : ''}
             </div>
 
-            <!-- Cart Items -->
-            <div class="p-4 max-h-72 overflow-y-auto divide-y divide-slate-100">
+            <div class="space-y-2 max-h-72 overflow-y-auto">
               ${(appState.cart || []).length === 0 ? `
-                <div class="py-10 text-center text-slate-400 text-xs">Cart is empty. Tap a product to add.</div>
+                <p class="text-xs text-slate-400 py-8 text-center">Cart is empty. Tap a product to add.</p>
               ` : (appState.cart || []).map(item => `
-                <div class="py-2.5 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="font-bold text-slate-800 text-xs sm:text-sm truncate">${item.name}</p>
+                <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-xs text-slate-800 truncate">${escapeHtml(item.name)}</p>
                     <p class="text-[11px] text-slate-500">${formatPeso(item.price)} each</p>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button onclick="changeCartQty('${item.productId}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-</button>
-                    <span class="w-6 text-center text-xs font-extrabold">${item.qty}</span>
-                    <button onclick="changeCartQty('${item.productId}', 1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">+</button>
-                    <span class="w-16 text-right text-xs font-bold text-slate-800">${formatPeso(item.qty * item.price)}</span>
+                    <button onclick="changeCartQty('${escapeHtml(item.id)}', -1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">-</button>
+                    <span class="w-6 text-center text-xs font-bold">${item.qty}</span>
+                    <button onclick="changeCartQty('${escapeHtml(item.id)}', 1)" class="w-6 h-6 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-xs">+</button>
                   </div>
+                  <p class="text-xs font-extrabold text-slate-900 w-16 text-right">${formatPeso((Number(item.price) || 0) * (Number(item.qty) || 0))}</p>
                 </div>
               `).join('')}
             </div>
 
-            <!-- Totals & Discount -->
-            <div class="p-4 bg-slate-50/90 border-t border-slate-200 space-y-3">
-              <div class="flex items-center justify-between text-xs text-slate-600">
+            <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
+              <div class="flex justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span class="font-bold text-slate-800">${formatPeso(subtotal)}</span>
+                <span class="font-semibold">${formatPeso(cartSubtotal)}</span>
               </div>
-
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-slate-600">Discount</span>
-                  <select onchange="updateDiscountType(this.value)" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-[11px] font-semibold">
-                    <option value="fixed" ${appState.posDiscountType === 'fixed' ? 'selected' : ''}>₱</option>
-                    <option value="percent" ${appState.posDiscountType === 'percent' ? 'selected' : ''}>%</option>
-                  </select>
-                </div>
-                <input type="number" min="0" step="0.01" value="${appState.posDiscountValue || 0}" oninput="updateDiscountValue(this.value)" class="w-24 px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-right text-xs font-bold" />
+              <div class="flex items-center justify-between text-slate-600">
+                <label for="pos-discount-input">Discount (%)</label>
+                <input
+                  type="number"
+                  id="pos-discount-input"
+                  min="0"
+                  max="100"
+                  value="${discountPct}"
+                  oninput="updatePosDiscount(this.value)"
+                  class="w-20 px-2 py-1 rounded-lg border border-slate-300 text-right font-semibold"
+                />
               </div>
-
-              <div class="flex items-center justify-between pt-2 border-t border-slate-200">
-                <span class="font-bold text-slate-800 text-sm">TOTAL</span>
-                <span class="font-extrabold text-xl text-[#1976D2]">${formatPeso(total)}</span>
+              <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1 border-t border-slate-100">
+                <span>Total</span>
+                <span class="text-[#1976D2]">${formatPeso(cartTotal)}</span>
               </div>
-
-              <button onclick="openCheckoutModal()" ${(appState.cart || []).length === 0 ? 'disabled' : ''} class="w-full py-3 rounded-xl bg-[#1976D2] hover:bg-blue-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold text-sm shadow-sm transition active:scale-[0.99]">
-                Charge ${formatPeso(total)}
-              </button>
             </div>
+
+            <button
+              type="button"
+              onclick="openCheckoutModal()"
+              ${(appState.cart || []).length === 0 ? 'disabled' : ''}
+              class="w-full py-3 rounded-xl bg-[#1976D2] hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-xs transition"
+            >
+              Checkout (${formatPeso(cartTotal)})
+            </button>
           </div>
         </div>
       `;
@@ -1025,60 +988,67 @@
 
     function updatePosSearch(val) {
       appState.posSearch = val;
+      saveState();
       render();
-      const input = document.getElementById('pos-search-input');
-      if (input) {
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
-      }
     }
 
-    function updatePosCategory(cat) {
+    function setPosCategory(cat) {
       appState.posCategory = cat;
+      saveState();
+      render();
+    }
+
+    function updatePosDiscount(val) {
+      const num = Number(val);
+      appState.posDiscountPercent = Number.isFinite(num) ? Math.max(0, Math.min(100, num)) : 0;
+      saveState();
       render();
     }
 
     function addToCart(productId) {
-      const prod = appState.products.find(p => String(p.id) === String(productId));
+      const prod = (appState.products || []).find(p => String(p.id) === String(productId));
       if (!prod) return;
-      if ((Number(prod.stock) || 0) <= 0) {
-        showToast('Product is out of stock!', 'error');
+      const stock = Number(prod.stock) || 0;
+      if (stock <= 0) {
+        showToast('Product is out of stock.', 'warning');
         return;
       }
 
-      const existing = appState.cart.find(c => String(c.productId) === String(productId));
+      const existing = (appState.cart || []).find(i => String(i.id) === String(productId));
       if (existing) {
-        if (existing.qty + 1 > prod.stock) {
-          showToast(`Only ${prod.stock} stock available for ${prod.name}`, 'warning');
+        if (existing.qty + 1 > stock) {
+          showToast('Not enough stock available.', 'warning');
           return;
         }
         existing.qty += 1;
       } else {
         appState.cart.push({
-          productId: prod.id,
+          id: prod.id,
           name: prod.name,
           price: Number(prod.price) || 0,
+          cost: Number(prod.cost) || 0,
           qty: 1
         });
       }
-      showToast(`Added ${prod.name}`, 'success');
       saveState();
       render();
     }
 
     function changeCartQty(productId, delta) {
-      const idx = appState.cart.findIndex(c => String(c.productId) === String(productId));
+      const idx = (appState.cart || []).findIndex(i => String(i.id) === String(productId));
       if (idx === -1) return;
-      const prod = appState.products.find(p => String(p.id) === String(productId));
-      const newQty = appState.cart[idx].qty + delta;
+      const item = appState.cart[idx];
+      const prod = (appState.products || []).find(p => String(p.id) === String(productId));
+      const maxStock = prod ? (Number(prod.stock) || 0) : Infinity;
 
-      if (newQty <= 0) {
+      const nextQty = (Number(item.qty) || 0) + delta;
+      if (nextQty <= 0) {
         appState.cart.splice(idx, 1);
-      } else if (prod && newQty > prod.stock) {
-        showToast(`Max available stock is ${prod.stock}`, 'warning');
+      } else if (nextQty > maxStock) {
+        showToast('Reached available stock limit.', 'warning');
         return;
       } else {
-        appState.cart[idx].qty = newQty;
+        item.qty = nextQty;
       }
       saveState();
       render();
@@ -1086,332 +1056,197 @@
 
     function clearCart() {
       appState.cart = [];
-      appState.posDiscountValue = 0;
+      appState.posDiscountPercent = 0;
       saveState();
       render();
     }
 
-    function updateDiscountType(type) {
-      appState.posDiscountType = type;
-      saveState();
-      render();
+    function getCartTotals() {
+      const subtotal = (appState.cart || []).reduce((sum, i) => sum + ((Number(i.price) || 0) * (Number(i.qty) || 0)), 0);
+      const discountPct = Math.max(0, Math.min(100, Number(appState.posDiscountPercent) || 0));
+      const discount = subtotal * (discountPct / 100);
+      const total = Math.max(0, subtotal - discount);
+      return { subtotal, discountPct, discount, total };
     }
 
-    function updateDiscountValue(val) {
-      appState.posDiscountValue = Math.max(0, Number(val) || 0);
-      saveState();
-      render();
-    }
-
-    function calculateCartTotals() {
-      const subtotal = (appState.cart || []).reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
-      let discountAmount = 0;
-      if (appState.posDiscountType === 'percent') {
-        discountAmount = subtotal * (Math.min(100, appState.posDiscountValue) / 100);
-      } else {
-        discountAmount = Math.min(subtotal, appState.posDiscountValue);
-      }
-      const total = Math.max(0, subtotal - discountAmount);
-      return { subtotal, discountAmount, total };
-    }
-
-    // ---------------------------------------------------------
-    // 7. CHECKOUT & RECEIPT PROCESSING
-    // ---------------------------------------------------------
     function openCheckoutModal() {
-      if (appState.cart.length === 0) return;
-      const { total } = calculateCartTotals();
-      appState.selectedPaymentMethod = 'Cash';
+      if (!(appState.cart || []).length) {
+        showToast('Your cart is empty.', 'warning');
+        return;
+      }
+      const { total } = getCartTotals();
       document.getElementById('modal-total-due').textContent = formatPeso(total);
       const cashInput = document.getElementById('cash-tendered-input');
       cashInput.value = total.toFixed(2);
-      selectPaymentMethod('Cash');
+      selectPaymentMethod(appState.paymentMethod || 'Cash');
       calculateChange();
       openModal('checkout-modal');
     }
 
     function selectPaymentMethod(method) {
-      appState.selectedPaymentMethod = method;
+      appState.paymentMethod = method;
+      saveState();
       document.querySelectorAll('.pay-method-btn').forEach(btn => {
         const isSelected = btn.getAttribute('data-method') === method;
-        if (isSelected) {
-          btn.className = 'pay-method-btn border-2 border-[#1976D2] bg-blue-50 text-[#1976D2] font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center gap-1 transition';
-        } else {
-          btn.className = 'pay-method-btn border border-slate-200 hover:border-blue-300 text-slate-700 font-semibold py-2.5 px-2 rounded-xl text-xs flex flex-col items-center gap-1 transition';
-        }
+        btn.classList.toggle('border-2', isSelected);
+        btn.classList.toggle('border-[#1976D2]', isSelected);
+        btn.classList.toggle('bg-blue-50', isSelected);
+        btn.classList.toggle('text-[#1976D2]', isSelected);
       });
-
       const cashSection = document.getElementById('cash-tendered-section');
-      const { total } = calculateCartTotals();
-      if (method === 'Cash') {
-        cashSection.classList.remove('hidden');
-      } else {
-        document.getElementById('cash-tendered-input').value = total.toFixed(2);
-        calculateChange();
+      if (cashSection) {
+        cashSection.classList.toggle('hidden', method !== 'Cash');
       }
+      calculateChange();
     }
 
     function setExactCash() {
-      const { total } = calculateCartTotals();
-      document.getElementById('cash-tendered-input').value = total.toFixed(2);
+      const { total } = getCartTotals();
+      const input = document.getElementById('cash-tendered-input');
+      if (input) input.value = total.toFixed(2);
       calculateChange();
     }
 
     function addQuickCash(amount) {
       const input = document.getElementById('cash-tendered-input');
+      if (!input) return;
       const current = Number(input.value) || 0;
       input.value = (current + amount).toFixed(2);
       calculateChange();
     }
 
     function calculateChange() {
-      const { total } = calculateCartTotals();
+      const { total } = getCartTotals();
+      const method = appState.paymentMethod || 'Cash';
+      const changeEl = document.getElementById('modal-change-amount');
+      if (!changeEl) return;
+
+      if (method !== 'Cash') {
+        changeEl.textContent = formatPeso(0);
+        return;
+      }
       const tendered = Number(document.getElementById('cash-tendered-input').value) || 0;
       const change = Math.max(0, tendered - total);
-      const changeEl = document.getElementById('modal-change-amount');
       changeEl.textContent = formatPeso(change);
-      changeEl.className = tendered < total && appState.selectedPaymentMethod === 'Cash'
-        ? 'text-xl font-extrabold text-rose-600'
-        : 'text-xl font-extrabold text-emerald-600';
     }
 
     function processSale() {
-      const { subtotal, discountAmount, total } = calculateCartTotals();
-      const method = appState.selectedPaymentMethod;
+      if (!(appState.cart || []).length) return;
+      const { subtotal, discountPct, discount, total } = getCartTotals();
+      const method = appState.paymentMethod || 'Cash';
       const tendered = method === 'Cash'
         ? (Number(document.getElementById('cash-tendered-input').value) || 0)
         : total;
 
       if (method === 'Cash' && tendered < total) {
-        showToast('Cash tendered is less than total amount due!', 'error');
+        showToast('Amount tendered is less than total due.', 'error');
         return;
       }
 
       const change = Math.max(0, tendered - total);
-
-      // Deduct product inventory
-      appState.cart.forEach(cartItem => {
-        const prod = appState.products.find(p => String(p.id) === String(cartItem.productId));
-        if (prod) {
-          prod.stock = Math.max(0, (Number(prod.stock) || 0) - cartItem.qty);
-        }
-      });
-
-      const now = new Date();
-      const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-
       const saleRecord = {
-        id: 'INV-' + String(Math.floor(100000 + Math.random() * 900000)),
-        date: formattedDate,
-        customer: 'Walk-in Customer',
-        items: appState.cart.map(i => ({ ...i })),
+        id: 'RCPT-' + Date.now().toString().slice(-6),
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10),
+        timestamp: new Date().toLocaleString(),
+        items: cloneData(appState.cart),
         subtotal,
-        discount: discountAmount,
+        discountPct,
+        discount,
         total,
         method,
         tendered,
         change
       };
 
+      saleRecord.items.forEach(item => {
+        const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
+        if (prod) {
+          prod.stock = Math.max(0, (Number(prod.stock) || 0) - (Number(item.qty) || 0));
+        }
+      });
+
       appState.sales.unshift(saleRecord);
       appState.cart = [];
-      appState.posDiscountValue = 0;
+      appState.posDiscountPercent = 0;
       saveState();
-      checkAndNotifyStockChanges(true);
 
       closeModal('checkout-modal');
-      showToast(`Sale ${saleRecord.id} completed!`, 'success');
-      viewReceipt(saleRecord.id);
-      if (appState.currentPage === 'pos') {
-        render();
-      }
+      showReceipt(saleRecord);
+      render();
+      showToast('Sale completed!', 'success');
     }
 
-    function viewReceipt(saleId) {
-      const sale = appState.sales.find(s => s.id === saleId);
-      if (!sale) return;
-      const settings = appState.storeSettings || {};
-      const storeName = (settings.storeName || 'INFO SHOP').toUpperCase();
-      const branchName = settings.branchName || 'Main Store';
-      const address = settings.address || 'Naic, Cavite, Philippines';
-      const footerNote = settings.receiptFooter || 'Salamat po sa pagbili!';
+    function showReceipt(sale) {
+      const container = document.getElementById('printable-receipt');
+      if (!container || !sale) return;
+      const settings = appState.storeSettings || DEFAULT_SETTINGS;
 
-      const receiptContainer = document.getElementById('printable-receipt');
-      receiptContainer.innerHTML = `
-        <div class="text-center border-b border-dashed border-slate-400 pb-3">
-          <p class="font-extrabold text-base tracking-wider">${storeName}</p>
-          <p class="text-[11px] text-slate-600">${branchName} • ${address}</p>
-          <p class="text-[11px] text-slate-500 mt-1">Receipt: <strong>${sale.id}</strong></p>
-          <p class="text-[11px] text-slate-500">${sale.date}</p>
+      container.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+          <p class="font-extrabold text-sm">${escapeHtml(settings.storeName)}</p>
+          <p class="text-[11px] text-slate-600">${escapeHtml(settings.branchName)}</p>
+          ${settings.address ? `<p class="text-[10px] text-slate-500">${escapeHtml(settings.address)}</p>` : ''}
+          <p class="text-[10px] text-slate-500 mt-1">${escapeHtml(sale.id)} • ${escapeHtml(sale.timestamp || sale.date)}</p>
         </div>
-
-        <div class="space-y-1.5 border-b border-dashed border-slate-400 pb-3">
-          ${sale.items.map(item => `
-            <div>
-              <div class="font-bold text-slate-900">${item.name}</div>
-              <div class="flex justify-between text-[11px] text-slate-600">
-                <span>${item.qty} x ${formatPeso(item.price)}</span>
-                <span class="font-semibold text-slate-800">${formatPeso(item.qty * item.price)}</span>
-              </div>
+        <div class="space-y-1.5 border-b border-dashed border-slate-300 pb-2.5">
+          ${(sale.items || []).map(i => `
+            <div class="flex justify-between">
+              <span>${escapeHtml(i.name)} x${i.qty}</span>
+              <span>${formatPeso((Number(i.price) || 0) * (Number(i.qty) || 0))}</span>
             </div>
           `).join('')}
         </div>
-
-        <div class="space-y-1 text-xs">
-          <div class="flex justify-between">
-            <span>Subtotal:</span>
-            <span>${formatPeso(sale.subtotal)}</span>
-          </div>
-          <div class="flex justify-between">
-            <span>Discount:</span>
-            <span>-${formatPeso(sale.discount)}</span>
-          </div>
-          <div class="flex justify-between font-extrabold text-sm border-t border-slate-300 pt-1.5 mt-1">
-            <span>TOTAL:</span>
-            <span>${formatPeso(sale.total)}</span>
-          </div>
-          <div class="flex justify-between text-[11px] text-slate-600 pt-1">
-            <span>Payment (${sale.method}):</span>
-            <span>${formatPeso(sale.tendered)}</span>
-          </div>
-          <div class="flex justify-between text-[11px] font-bold text-slate-800">
-            <span>Change:</span>
-            <span>${formatPeso(sale.change)}</span>
-          </div>
+        <div class="space-y-1">
+          <div class="flex justify-between"><span>Subtotal:</span><span>${formatPeso(sale.subtotal)}</span></div>
+          ${(sale.discount || 0) > 0 ? `<div class="flex justify-between text-emerald-700"><span>Discount (${sale.discountPct}%):</span><span>-${formatPeso(sale.discount)}</span></div>` : ''}
+          <div class="flex justify-between font-bold text-sm"><span>TOTAL:</span><span>${formatPeso(sale.total)}</span></div>
+          <div class="flex justify-between"><span>Payment (${escapeHtml(sale.method)}):</span><span>${formatPeso(sale.tendered)}</span></div>
+          <div class="flex justify-between"><span>Change:</span><span>${formatPeso(sale.change)}</span></div>
         </div>
-
-        <div class="text-center border-t border-dashed border-slate-400 pt-3 text-[11px] text-slate-600">
-          <p>${footerNote}</p>
-          <p class="mt-0.5">Powered by ${storeName} POS v1.6.1</p>
+        <div class="text-center border-t border-dashed border-slate-300 pt-2.5 text-[11px] text-slate-600">
+          ${escapeHtml(settings.receiptFooter || 'Thank you for shopping!')}
         </div>
       `;
-
       openModal('receipt-modal');
     }
 
-    // ---------------------------------------------------------
-    // 8. PRODUCTS & INVENTORY MANAGEMENT
-    // ---------------------------------------------------------
-    function renderProductsView() {
-      return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Products Catalog</h2>
-              <p class="text-xs text-slate-500">Manage items, pricing, cost, and retail stock</p>
-            </div>
-            <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition">
-              <i data-lucide="plus" class="w-4 h-4"></i> Add Product
-            </button>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Image</th>
-                  <th class="py-3 px-4">Product</th>
-                  <th class="py-3 px-4">SKU</th>
-                  <th class="py-3 px-4">Category</th>
-                  <th class="py-3 px-4 text-right">Cost</th>
-                  <th class="py-3 px-4 text-right">Price</th>
-                  <th class="py-3 px-4 text-right">Stock</th>
-                  <th class="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.products.length === 0 ? `
-                  <tr><td colspan="8" class="py-8 text-center text-slate-400">No products yet. Click "Add Product" to start your catalog.</td></tr>
-                ` : appState.products.map(p => {
-                  const imgSrc = resolveProductImage(p);
-                  const fallbackSrc = getProductFallbackImage(p.name);
-                  return `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-2.5 px-4">
-                      <img src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackSrc}';" class="w-11 h-11 rounded-lg object-contain p-0.5 border border-slate-200 bg-slate-100" />
-                    </td>
-                    <td class="py-2.5 px-4 font-bold text-slate-800">${p.name}</td>
-                    <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${p.sku || '-'}</td>
-                    <td class="py-2.5 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${p.category}</span></td>
-                    <td class="py-2.5 px-4 text-right text-slate-600">${formatPeso(p.cost)}</td>
-                    <td class="py-2.5 px-4 text-right font-bold text-[#1976D2]">${formatPeso(p.price)}</td>
-                    <td class="py-2.5 px-4 text-right font-bold ${p.stock <= 0 ? 'text-rose-600' : (p.stock <= getProductLowStockLimit(p) ? 'text-amber-600' : 'text-emerald-700')}">${p.stock}</td>
-                    <td class="py-2.5 px-4 text-center">
-                      <div class="inline-flex items-center gap-1">
-                        <button onclick="openProductModal('${p.id}')" class="p-1.5 rounded-lg text-slate-600 hover:text-[#1976D2] hover:bg-blue-50" title="Edit">
-                          <i data-lucide="pencil" class="w-4 h-4"></i>
-                        </button>
-                        <button onclick="deleteProduct('${p.id}')" class="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50" title="Delete">
-                          <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
+    function viewSaleReceipt(saleId) {
+      const sale = (appState.sales || []).find(s => String(s.id) === String(saleId));
+      if (sale) showReceipt(sale);
     }
 
-    function openProductModal(productId = null) {
-      const form = document.getElementById('product-form');
-      form.reset();
-      document.getElementById('prod-id').value = '';
-      syncCategoryOptions();
-      const newCatBox = document.getElementById('new-category-box');
-      if (newCatBox) newCatBox.classList.add('hidden');
-      const newCatInput = document.getElementById('new-category-input');
-      if (newCatInput) newCatInput.value = '';
-
-      if (productId) {
-        const prod = appState.products.find(p => String(p.id) === String(productId));
-        if (!prod) return;
-        document.getElementById('product-modal-title').textContent = 'Edit Product';
-        document.getElementById('prod-id').value = prod.id;
-        document.getElementById('prod-name').value = prod.name;
-        document.getElementById('prod-sku').value = prod.sku || '';
-        if (prod.category) {
-          ensureCategoryOption(prod.category);
-          document.getElementById('prod-category').value = prod.category;
-        }
-        document.getElementById('prod-cost').value = prod.cost || 0;
-        document.getElementById('prod-price').value = prod.price || 0;
-        document.getElementById('prod-stock').value = prod.stock || 0;
-        document.getElementById('prod-low-stock').value = getProductLowStockLimit(prod);
-        document.getElementById('prod-image').value = prod.image || '';
-      } else {
-        document.getElementById('product-modal-title').textContent = 'Add New Product';
-        document.getElementById('prod-low-stock').value = LOW_STOCK_THRESHOLD;
+    function voidSaleTransaction(saleId) {
+      const sale = (appState.sales || []).find(s => String(s.id) === String(saleId));
+      if (!sale) return;
+      if (sale.voided) {
+        showToast('This transaction is already voided.', 'warning');
+        return;
       }
 
-      openModal('product-modal');
+      sale.voided = true;
+      sale.voidedAt = new Date().toLocaleString();
+
+      (sale.items || []).forEach(item => {
+        const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
+        if (prod) {
+          prod.stock = (Number(prod.stock) || 0) + (Number(item.qty) || 0);
+        }
+      });
+
+      saveState();
+      render();
+      showToast(`Transaction ${sale.id} voided and stock restored.`, 'success');
     }
 
     function ensureCategoryOption(categoryName) {
       const select = document.getElementById('prod-category');
       if (!select || !categoryName) return;
-      const exists = Array.from(select.options).some(opt => opt.value.toLowerCase() === categoryName.toLowerCase());
+      const exists = Array.from(select.options).some(opt => opt.value === categoryName);
       if (!exists) {
         const option = document.createElement('option');
         option.value = categoryName;
         option.textContent = categoryName;
         select.appendChild(option);
-      }
-    }
-
-    function syncCategoryOptions() {
-      const select = document.getElementById('prod-category');
-      if (!select) return;
-      const defaultCats = ['Beverages', 'Snacks & Noodles', 'Canned Goods', 'Personal Care', 'Household', 'E-Load / Digital'];
-      const productCats = (appState.products || []).map(p => p.category).filter(Boolean);
-      const allCats = [...new Set([...defaultCats, ...productCats])];
-      const currentVal = select.value;
-      select.innerHTML = allCats.map(cat => `<option value="${cat}">${cat}</option>`).join('');
-      if (currentVal && allCats.includes(currentVal)) {
-        select.value = currentVal;
       }
     }
 
@@ -1433,7 +1268,7 @@
 
       const catName = input.value.trim();
       if (!catName) {
-        showToast('Ilagay muna ang pangalan ng category.', 'warning');
+        showToast('Please enter a category name first.', 'warning');
         input.focus();
         return;
       }
@@ -1445,176 +1280,189 @@
       showToast(`Category "${catName}" added!`, 'success');
     }
 
+    function openProductModal(productId = null) {
+      const titleEl = document.getElementById('product-modal-title');
+      const idEl = document.getElementById('prod-id');
+      const nameEl = document.getElementById('prod-name');
+      const skuEl = document.getElementById('prod-sku');
+      const catEl = document.getElementById('prod-category');
+      const costEl = document.getElementById('prod-cost');
+      const priceEl = document.getElementById('prod-price');
+      const stockEl = document.getElementById('prod-stock');
+      const lowStockEl = document.getElementById('prod-low-stock');
+      const imgEl = document.getElementById('prod-image');
+      const fileEl = document.getElementById('prod-image-file');
+      const previewEl = document.getElementById('prod-image-preview');
+
+      const box = document.getElementById('new-category-box');
+      if (box) box.classList.add('hidden');
+      if (fileEl) fileEl.value = '';
+
+      if (productId) {
+        const prod = (appState.products || []).find(p => String(p.id) === String(productId));
+        if (!prod) return;
+        titleEl.textContent = 'Edit Product';
+        idEl.value = prod.id;
+        nameEl.value = prod.name || '';
+        skuEl.value = prod.sku || '';
+        ensureCategoryOption(prod.category || 'Beverages');
+        catEl.value = prod.category || 'Beverages';
+        costEl.value = Number(prod.cost) || 0;
+        priceEl.value = Number(prod.price) || 0;
+        stockEl.value = Number(prod.stock) || 0;
+        lowStockEl.value = getProductLowStockLimit(prod);
+        imgEl.value = prod.image || '';
+        if (previewEl) previewEl.src = getProductImageUrl(prod);
+      } else {
+        titleEl.textContent = 'Add New Product';
+        idEl.value = '';
+        nameEl.value = '';
+        skuEl.value = '';
+        catEl.value = 'Beverages';
+        costEl.value = '0';
+        priceEl.value = '0';
+        stockEl.value = '0';
+        lowStockEl.value = String(LOW_STOCK_THRESHOLD);
+        imgEl.value = '';
+        if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
+      }
+
+      if (imgEl) {
+        imgEl.oninput = () => {
+          if (previewEl) {
+            previewEl.src = normalizeImageInputUrl(imgEl.value) || 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
+          }
+        };
+      }
+
+      openModal('product-modal');
+    }
+
     function saveProductForm(e) {
       e.preventDefault();
-      const idVal = document.getElementById('prod-id').value;
-      const name = document.getElementById('prod-name').value.trim();
-      const sku = document.getElementById('prod-sku').value.trim();
-      const category = document.getElementById('prod-category').value;
-      const cost = Number(document.getElementById('prod-cost').value) || 0;
-      const price = Number(document.getElementById('prod-price').value) || 0;
-      const stock = Math.max(0, parseInt(document.getElementById('prod-stock').value, 10) || 0);
-      const lowStock = Math.max(0, parseInt(document.getElementById('prod-low-stock').value, 10) || 0);
-      const image = document.getElementById('prod-image').value.trim();
+      const idVal = document.getElementById('prod-id').value.trim();
+      const nameVal = document.getElementById('prod-name').value.trim();
+      const skuVal = document.getElementById('prod-sku').value.trim();
+      const catVal = document.getElementById('prod-category').value;
+      const costVal = Math.max(0, Number(document.getElementById('prod-cost').value) || 0);
+      const priceVal = Math.max(0, Number(document.getElementById('prod-price').value) || 0);
+      const stockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-stock').value) || 0));
+      const lowStockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-low-stock').value) || 0));
+      const imgVal = normalizeImageInputUrl(document.getElementById('prod-image').value);
 
-      if (!name) return;
+      if (!nameVal) {
+        showToast('Product name is required.', 'warning');
+        return;
+      }
 
       if (idVal) {
-        const idx = appState.products.findIndex(p => String(p.id) === String(idVal));
+        const idx = (appState.products || []).findIndex(p => String(p.id) === idVal);
         if (idx !== -1) {
-          appState.products[idx] = { ...appState.products[idx], name, sku, category, cost, price, stock, lowStock, image };
+          appState.products[idx] = {
+            ...appState.products[idx],
+            name: nameVal,
+            sku: skuVal,
+            category: catVal,
+            cost: costVal,
+            price: priceVal,
+            stock: stockVal,
+            lowStock: lowStockVal,
+            image: imgVal
+          };
           showToast('Product updated!', 'success');
         }
       } else {
         appState.products.unshift({
-          id: 'P-' + Date.now(),
-          name,
-          sku: sku || ('SKU-' + Math.floor(1000 + Math.random() * 9000)),
-          category,
-          cost,
-          price,
-          stock,
-          lowStock,
-          image
+          id: 'PRD-' + Date.now(),
+          name: nameVal,
+          sku: skuVal,
+          category: catVal,
+          cost: costVal,
+          price: priceVal,
+          stock: stockVal,
+          lowStock: lowStockVal,
+          image: imgVal
         });
-        showToast('New product added!', 'success');
+        showToast('Product added!', 'success');
       }
 
       saveState();
-      checkAndNotifyStockChanges(true);
       closeModal('product-modal');
       render();
     }
 
     function deleteProduct(productId) {
-      appState.products = appState.products.filter(p => String(p.id) !== String(productId));
-      appState.cart = appState.cart.filter(c => String(c.productId) !== String(productId));
+      appState.products = (appState.products || []).filter(p => String(p.id) !== String(productId));
       saveState();
-      checkAndNotifyStockChanges(false);
-      showToast('Product removed.', 'info');
+      showToast('Product deleted.', 'info');
       render();
     }
 
-    function renderInventoryView() {
+    function renderProductsTableView(isInventoryMode = false) {
+      const products = appState.products || [];
       return `
-        <div class="space-y-4">
-          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Inventory Stock Adjustments</h2>
-              <p class="text-xs text-slate-500">Quickly restock or adjust item quantities</p>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">${isInventoryMode ? 'Inventory & Stock Levels' : 'Product Catalog'}</h2>
+              <p class="text-xs text-slate-500">Total items: <strong>${products.length}</strong></p>
             </div>
-            <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl flex items-center gap-1.5">
-              <i data-lucide="plus" class="w-4 h-4"></i> New Item
+            <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">
+              + Add Product
             </button>
-          </div>
-
-          <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3 px-4">Item</th>
-                    <th class="py-3 px-4">Category</th>
-                    <th class="py-3 px-4 text-center">Current Stock</th>
-                    <th class="py-3 px-4 text-center">Status</th>
-                    <th class="py-3 px-4 text-center">Quick Adjust</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-sm">
-                  ${appState.products.length === 0 ? `
-                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No inventory items yet.</td></tr>
-                  ` : appState.products.map(p => {
-                    const imgSrc = resolveProductImage(p);
-                    const fallbackSrc = getProductFallbackImage(p.name);
-                    const limit = getProductLowStockLimit(p);
-                    const isLow = p.stock <= limit;
-                    return `
-                      <tr class="hover:bg-slate-50/80">
-                        <td class="py-3 px-4">
-                          <div class="flex items-center gap-3">
-                            <img src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackSrc}';" class="w-10 h-10 rounded-lg object-contain p-0.5 border border-slate-200 bg-slate-100 shrink-0" />
-                            <div>
-                              <p class="font-bold text-slate-800">${p.name}</p>
-                              <p class="text-xs text-slate-400 font-mono">${p.sku || ''}</p>
-                            </div>
-                          </div>
-                        </td>
-                        <td class="py-3 px-4 text-xs font-semibold text-slate-600">${p.category}</td>
-                        <td class="py-3 px-4 text-center font-extrabold text-base ${p.stock <= 0 ? 'text-rose-600' : (isLow ? 'text-amber-600' : 'text-slate-900')}">${p.stock}</td>
-                        <td class="py-3 px-4 text-center">
-                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${p.stock <= 0 ? 'bg-rose-100 text-rose-700' : (isLow ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700')}">
-                            ${p.stock <= 0 ? 'Out of Stock' : (isLow ? 'Low Stock' : 'In Stock')}
-                          </span>
-                        </td>
-                        <td class="py-3 px-4 text-center">
-                          <div class="inline-flex items-center gap-1.5">
-                            <button onclick="adjustStock('${p.id}', -1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">-1</button>
-                            <button onclick="adjustStock('${p.id}', 5)" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-[#1976D2]">+5</button>
-                            <button onclick="adjustStock('${p.id}', 20)" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 font-bold text-emerald-700">+20</button>
-                          </div>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function adjustStock(productId, delta) {
-      const prod = appState.products.find(p => String(p.id) === String(productId));
-      if (!prod) return;
-      prod.stock = Math.max(0, (Number(prod.stock) || 0) + delta);
-      saveState();
-      checkAndNotifyStockChanges(true);
-      showToast(`${prod.name}: stock is now ${prod.stock}`, 'info');
-      render();
-    }
-
-    // ---------------------------------------------------------
-    // 9. SECONDARY MODULE VIEWS
-    // ---------------------------------------------------------
-    function renderSalesView() {
-      const total = appState.sales.reduce((s, x) => s + (Number(x.total) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Sales History</h2>
-              <p class="text-xs text-slate-500">${appState.sales.length} completed orders • Total: <strong class="text-slate-800">${formatPeso(total)}</strong></p>
-            </div>
-            <button onclick="navigateTo('pos')" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ New Sale</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Invoice #</th>
-                  <th class="py-3 px-4">Date</th>
-                  <th class="py-3 px-4">Items</th>
-                  <th class="py-3 px-4">Payment</th>
-                  <th class="py-3 px-4 text-right">Total</th>
-                  <th class="py-3 px-4 text-center">Receipt</th>
+                  <th class="py-3 px-4">Product</th>
+                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4 text-right">Price</th>
+                  <th class="py-3 px-4 text-center">Stock</th>
+                  <th class="py-3 px-4 text-center">Low Alert</th>
+                  <th class="py-3 px-4 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.sales.length === 0 ? `
-                  <tr><td colspan="6" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
-                ` : appState.sales.map(s => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-mono font-bold text-xs">${s.id}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${s.date}</td>
-                    <td class="py-3 px-4 text-xs text-slate-700">${s.items.map(i => `${i.name} (x${i.qty})`).join(', ')}</td>
-                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#1976D2]">${s.method}</span></td>
-                    <td class="py-3 px-4 text-right font-extrabold text-slate-900">${formatPeso(s.total)}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="viewReceipt('${s.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">View</button>
-                    </td>
-                  </tr>
-                `).join('')}
+                ${products.length === 0 ? `
+                  <tr><td colspan="6" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
+                ` : products.map(p => {
+                  const stock = Number(p.stock) || 0;
+                  const lowLimit = getProductLowStockLimit(p);
+                  const isLow = stock <= lowLimit;
+                  return `
+                    <tr class="hover:bg-slate-50/80">
+                      <td class="py-3 px-4">
+                        <div class="flex items-center gap-3">
+                          <img
+                            src="${escapeHtml(getProductImageUrl(p))}"
+                            alt="${escapeHtml(p.name)}"
+                            onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=Item';"
+                            class="w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
+                          />
+                          <div>
+                            <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
+                            ${p.sku ? `<p class="text-[11px] text-slate-400 font-mono">${escapeHtml(p.sku)}</p>` : ''}
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
+                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
+                      <td class="py-3 px-4 text-center">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                          ${stock}
+                        </span>
+                      </td>
+                      <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${lowLimit}</td>
+                      <td class="py-3 px-4 text-center">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button onclick="openProductModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Edit</button>
+                          <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
               </tbody>
             </table>
           </div>
@@ -1622,67 +1470,71 @@
       `;
     }
 
-    function getDrawerCurrentCash() {
-      const cashSales = appState.sales
-        .filter(s => s.method === 'Cash')
-        .reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const cashExpenses = appState.expenses
-        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      return (Number(appState.drawerOpeningCash) || 0) + cashSales - cashExpenses;
-    }
-
-    function renderCashDrawerView() {
-      const currentCash = getDrawerCurrentCash();
+    function renderSalesView() {
+      const sales = appState.sales || [];
+      const total = sales.filter(s => !s.voided).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
       return `
-        <div class="max-w-2xl bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-5">
-          <div class="flex items-center justify-between">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h2 class="font-bold text-slate-800 text-lg">Cash Drawer Session</h2>
-              <p class="text-xs text-slate-500">Track opening float, cash sales, and expected drawer balance</p>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Sales History</h2>
+              <p class="text-xs text-slate-500">Total active sales: <strong class="text-slate-800">${formatPeso(total)}</strong></p>
             </div>
-            <span class="px-3 py-1 rounded-full text-xs font-bold ${appState.drawerStatus === 'Open' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}">
-              ${appState.drawerStatus}
-            </span>
+            <button onclick="navigateTo('pos')" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ New Sale</button>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-              <p class="text-xs font-semibold text-slate-500 uppercase">Opening Float</p>
-              <p class="text-2xl font-extrabold text-slate-800 mt-1">${formatPeso(appState.drawerOpeningCash)}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
-              <p class="text-xs font-semibold text-[#1976D2] uppercase">Expected Cash in Drawer</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(currentCash)}</p>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2 pt-2">
-            <button onclick="toggleDrawerStatus()" class="px-4 py-2.5 rounded-xl font-semibold text-sm text-white ${appState.drawerStatus === 'Open' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'}">
-              ${appState.drawerStatus === 'Open' ? 'Close Cash Drawer' : 'Open Cash Drawer'}
-            </button>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4">Receipt #</th>
+                  <th class="py-3 px-4">Date</th>
+                  <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4 text-right">Total</th>
+                  <th class="py-3 px-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${sales.length === 0 ? `
+                  <tr><td colspan="5" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
+                ` : sales.map(s => {
+                  const isVoided = Boolean(s.voided);
+                  return `
+                  <tr class="${isVoided ? 'bg-rose-50/40 text-slate-400' : 'hover:bg-slate-50/80'}">
+                    <td class="py-3 px-4 font-mono font-semibold ${isVoided ? 'line-through text-rose-500' : 'text-slate-800'}">
+                      ${escapeHtml(s.id)}
+                      ${isVoided ? '<span class="ml-1.5 text-[10px] font-sans font-bold uppercase no-underline px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Voided</span>' : ''}
+                    </td>
+                    <td class="py-3 px-4 text-xs ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.date || '')}</td>
+                    <td class="py-3 px-4 text-xs ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.method || 'Cash')}</td>
+                    <td class="py-3 px-4 text-right font-extrabold ${isVoided ? 'line-through' : 'text-slate-900'}">${formatPeso(s.total)}</td>
+                    <td class="py-3 px-4 text-center whitespace-nowrap">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">View</button>
+                        ${!isVoided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `;
+                }).join('')}
+              </tbody>
+            </table>
           </div>
         </div>
       `;
     }
 
-    function toggleDrawerStatus() {
-      appState.drawerStatus = appState.drawerStatus === 'Open' ? 'Closed' : 'Open';
-      saveState();
-      showToast(`Cash drawer is now ${appState.drawerStatus}`, 'info');
-      render();
-    }
-
     function renderCustomersView() {
+      const customers = appState.customers || [];
       return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customers</h2>
-              <p class="text-xs text-slate-500">Customer directory and loyalty records</p>
+              <p class="text-xs text-slate-500">Total customers: <strong>${customers.length}</strong></p>
             </div>
             <form onsubmit="addCustomerInline(event)" class="flex flex-wrap gap-2">
               <input type="text" id="new-cust-name" required placeholder="Customer name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="text" id="new-cust-phone" placeholder="09xx-xxx-xxxx" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="text" id="new-cust-phone" placeholder="Phone / Notes" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
               <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add</button>
             </form>
           </div>
@@ -1690,21 +1542,21 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">ID</th>
                   <th class="py-3 px-4">Name</th>
-                  <th class="py-3 px-4">Phone</th>
-                  <th class="py-3 px-4 text-right">Total Spent</th>
+                  <th class="py-3 px-4">Phone / Notes</th>
+                  <th class="py-3 px-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.customers.length === 0 ? `
-                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No customers yet. Add a customer above.</td></tr>
-                ` : appState.customers.map(c => `
+                ${customers.length === 0 ? `
+                  <tr><td colspan="3" class="py-8 text-center text-slate-400">No customers added yet.</td></tr>
+                ` : customers.map(c => `
                   <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-mono text-xs text-slate-500">${c.id}</td>
-                    <td class="py-3 px-4 font-bold text-slate-800">${c.name}</td>
-                    <td class="py-3 px-4 text-slate-600">${c.phone || '-'}</td>
-                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(c.totalSpent)}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.name)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(c.phone || '-')}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="deleteCustomer('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1716,54 +1568,59 @@
 
     function addCustomerInline(e) {
       e.preventDefault();
-      const nameInput = document.getElementById('new-cust-name');
-      const phoneInput = document.getElementById('new-cust-phone');
-      const name = nameInput.value.trim();
+      const name = document.getElementById('new-cust-name').value.trim();
+      const phone = document.getElementById('new-cust-phone').value.trim();
       if (!name) return;
-      appState.customers.push({
-        id: 'C00' + (appState.customers.length + 1),
-        name,
-        phone: phoneInput.value.trim() || 'N/A',
-        email: '-',
-        balance: 0,
-        totalSpent: 0
-      });
+      appState.customers.unshift({ id: 'CUST-' + Date.now(), name, phone });
       saveState();
       showToast('Customer added!', 'success');
       render();
     }
 
-    function renderSuppliersView() {
+    function deleteCustomer(id) {
+      appState.customers = (appState.customers || []).filter(c => String(c.id) !== String(id));
+      saveState();
+      showToast('Customer removed.', 'info');
+      render();
+    }
+
+    function renderUtangView() {
+      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
       return `
         <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Suppliers</h2>
-              <p class="text-xs text-slate-500">Wholesale & distributor contacts</p>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customer Utang (Credit)</h2>
+              <p class="text-xs text-slate-500">Total uncollected utang: <strong class="text-rose-600">${formatPeso(totalUtang)}</strong></p>
             </div>
-            <form onsubmit="addSupplierInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="new-sup-name" required placeholder="Supplier name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="text" id="new-sup-contact" placeholder="Contact / Mobile" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add</button>
+            <form onsubmit="addUtangInline(event)" class="flex flex-wrap gap-2">
+              <input type="text" id="new-utang-name" required placeholder="Borrower name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-utang-amount" required step="0.01" min="1" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="text" id="new-utang-note" placeholder="Note / Items" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Utang</button>
             </form>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Supplier</th>
-                  <th class="py-3 px-4">Contact</th>
-                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4">Borrower</th>
+                  <th class="py-3 px-4">Note / Date</th>
+                  <th class="py-3 px-4 text-right">Utang Amount</th>
+                  <th class="py-3 px-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.suppliers.length === 0 ? `
-                  <tr><td colspan="3" class="py-8 text-center text-slate-400">No suppliers yet. Add a supplier above.</td></tr>
-                ` : appState.suppliers.map(s => `
+                ${(appState.suppliers || []).length === 0 ? `
+                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No utang records yet. Add one above to get started.</td></tr>
+                ` : (appState.suppliers || []).map(u => `
                   <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-bold text-slate-800">${s.name}</td>
-                    <td class="py-3 px-4 text-slate-600">${s.contact}</td>
-                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${s.category}</span></td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(u.name)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(u.note || '-')} <span class="text-slate-400">(${escapeHtml(u.date || '')})</span></td>
+                    <td class="py-3 px-4 text-right font-extrabold text-rose-600">${formatPeso(u.amount)}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="settleUtang('${escapeHtml(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">Paid</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1773,76 +1630,68 @@
       `;
     }
 
-    function addSupplierInline(e) {
+    function addUtangInline(e) {
       e.preventDefault();
-      const name = document.getElementById('new-sup-name').value.trim();
-      const contact = document.getElementById('new-sup-contact').value.trim() || 'N/A';
-      if (!name) return;
-      appState.suppliers.push({ id: 'S-' + Date.now(), name, contact, category: 'General Merchandise' });
+      const name = document.getElementById('new-utang-name').value.trim();
+      const amount = Number(document.getElementById('new-utang-amount').value) || 0;
+      const note = document.getElementById('new-utang-note').value.trim() || 'Utang';
+      if (!name || amount <= 0) return;
+      appState.suppliers.unshift({
+        id: 'U-' + Date.now(),
+        name,
+        amount,
+        note,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
+      });
       saveState();
-      showToast('Supplier added!', 'success');
+      showToast(`Added utang for ${name}!`, 'success');
       render();
     }
 
-    function renderCollectionsView() {
-      const byMethod = appState.sales.reduce((acc, sale) => {
-        const key = sale.method || 'Cash';
-        acc[key] = (acc[key] || 0) + (Number(sale.total) || 0);
-        return acc;
-      }, {});
-
-      return `
-        <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200/80 space-y-4">
-          <div>
-            <h2 class="font-bold text-slate-800 text-lg">Payment Collections Summary</h2>
-            <p class="text-xs text-slate-500">Breakdown of collected amounts per payment channel</p>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            ${['Cash', 'GCash / Maya', 'Card'].map(method => `
-              <div class="p-4 rounded-xl border border-slate-200 bg-slate-50">
-                <p class="text-xs font-bold uppercase text-slate-500">${method}</p>
-                <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(byMethod[method] || 0)}</p>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
+    function settleUtang(utangId) {
+      appState.suppliers = (appState.suppliers || []).filter(u => String(u.id) !== String(utangId));
+      saveState();
+      showToast('Utang marked as paid!', 'success');
+      render();
     }
 
     function renderExpensesView() {
-      const totalExp = appState.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const expenses = appState.expenses || [];
+      const totalExp = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
       return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Expenses</h2>
-              <p class="text-xs text-slate-500">Total recorded expenses: <strong class="text-rose-600">${formatPeso(totalExp)}</strong></p>
+              <p class="text-xs text-slate-500">Total expenses: <strong class="text-rose-600">${formatPeso(totalExp)}</strong></p>
             </div>
             <form onsubmit="addExpenseInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="exp-title" required placeholder="Expense description" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="exp-amount" required step="0.01" min="0" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add</button>
+              <input type="text" id="new-exp-title" required placeholder="Expense description" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-exp-amount" required step="0.01" min="0.01" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Expense</button>
             </form>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Date</th>
                   <th class="py-3 px-4">Description</th>
-                  <th class="py-3 px-4">Category</th>
+                  <th class="py-3 px-4">Date</th>
                   <th class="py-3 px-4 text-right">Amount</th>
+                  <th class="py-3 px-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.expenses.length === 0 ? `
+                ${expenses.length === 0 ? `
                   <tr><td colspan="4" class="py-8 text-center text-slate-400">No expenses recorded yet.</td></tr>
-                ` : appState.expenses.map(e => `
+                ` : expenses.map(exp => `
                   <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 text-xs text-slate-600">${e.date}</td>
-                    <td class="py-3 px-4 font-semibold text-slate-800">${e.title}</td>
-                    <td class="py-3 px-4 text-xs text-slate-500">${e.category}</td>
-                    <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(e.amount)}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(exp.title)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(exp.date || '')}</td>
+                    <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(exp.amount)}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="deleteExpense('${escapeHtml(exp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1854,38 +1703,47 @@
 
     function addExpenseInline(e) {
       e.preventDefault();
-      const title = document.getElementById('exp-title').value.trim();
-      const amount = Number(document.getElementById('exp-amount').value) || 0;
+      const title = document.getElementById('new-exp-title').value.trim();
+      const amount = Number(document.getElementById('new-exp-amount').value) || 0;
       if (!title || amount <= 0) return;
       appState.expenses.unshift({
-        id: 'E-' + Date.now(),
-        date: appState.dashboardDate || '2026-12-12',
+        id: 'EXP-' + Date.now(),
         title,
-        category: 'Store Operations',
-        amount
+        amount,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
       });
       saveState();
-      showToast('Expense recorded!', 'success');
+      showToast('Expense added!', 'success');
       render();
     }
 
-    function renderReloadsView() {
+    function deleteExpense(id) {
+      appState.expenses = (appState.expenses || []).filter(e => String(e.id) !== String(id));
+      saveState();
+      showToast('Expense deleted.', 'info');
+      render();
+    }
+
+    function renderGcashView() {
+      const logs = appState.gcashLogs || [];
+      const totalAmount = logs.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
+      const totalFee = logs.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
       return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="font-bold text-slate-800 text-base sm:text-lg">GCash Transactions</h2>
-              <p class="text-xs text-slate-500">Log GCash Cash In, Cash Out, and digital load/promo transactions</p>
+              <p class="text-xs text-slate-500">Total volume: <strong class="text-slate-800">${formatPeso(totalAmount)}</strong> • Total service fee: <strong class="text-emerald-600">${formatPeso(totalFee)}</strong></p>
             </div>
-            <form onsubmit="addReloadInline(event)" class="flex flex-wrap gap-2">
-              <select id="reload-type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white font-semibold">
-                <option value="GCash Cash In">GCash Cash In</option>
-                <option value="GCash Cash Out">GCash Cash Out</option>
-                <option value="GCash Load">GCash Load</option>
+            <form onsubmit="addGcashInline(event)" class="flex flex-wrap gap-2">
+              <select id="new-gcash-type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+                <option value="Cash-In">Cash-In</option>
+                <option value="Cash-Out">Cash-Out</option>
               </select>
-              <input type="text" id="reload-mobile" required placeholder="09xxxxxxxxx" class="w-36 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="reload-amount" required step="0.01" min="1" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">Log GCash</button>
+              <input type="text" id="new-gcash-ref" placeholder="Ref / Mobile" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-gcash-amount" required step="0.01" min="1" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-gcash-fee" step="0.01" min="0" placeholder="Fee ₱" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Log</button>
             </form>
           </div>
           <div class="overflow-x-auto">
@@ -1893,20 +1751,97 @@
               <thead>
                 <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                   <th class="py-3 px-4">Type</th>
-                  <th class="py-3 px-4">Mobile Number</th>
+                  <th class="py-3 px-4">Reference</th>
                   <th class="py-3 px-4 text-right">Amount</th>
-                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Fee</th>
+                  <th class="py-3 px-4 text-center">Action</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100 text-sm">
-                ${appState.reloads.length === 0 ? `
-                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No GCash transactions logged yet.</td></tr>
-                ` : appState.reloads.map(r => `
+                ${logs.length === 0 ? `
+                  <tr><td colspan="5" class="py-8 text-center text-slate-400">No GCash transactions logged yet.</td></tr>
+                ` : logs.map(g => `
                   <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-bold text-slate-800">${r.network}</td>
-                    <td class="py-3 px-4 font-mono text-xs text-slate-700">${r.mobile}</td>
-                    <td class="py-3 px-4 text-right font-extrabold text-[#1976D2]">${formatPeso(r.amount)}</td>
-                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">${r.status}</span></td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(g.type)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(g.ref || '-')}</td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatPeso(g.fee || 0)}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="deleteGcash('${escapeHtml(g.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function addGcashInline(e) {
+      e.preventDefault();
+      const type = document.getElementById('new-gcash-type').value;
+      const ref = document.getElementById('new-gcash-ref').value.trim();
+      const amount = Number(document.getElementById('new-gcash-amount').value) || 0;
+      const fee = Number(document.getElementById('new-gcash-fee').value) || 0;
+      if (amount <= 0) return;
+      appState.gcashLogs.unshift({
+        id: 'GC-' + Date.now(),
+        type,
+        ref,
+        amount,
+        fee,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      showToast('GCash transaction logged!', 'success');
+      render();
+    }
+
+    function deleteGcash(id) {
+      appState.gcashLogs = (appState.gcashLogs || []).filter(g => String(g.id) !== String(id));
+      saveState();
+      showToast('GCash log deleted.', 'info');
+      render();
+    }
+
+    function renderReloadView() {
+      const logs = appState.reloadLogs || [];
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">E-Load / Reload Logs</h2>
+              <p class="text-xs text-slate-500">Track prepaid load transactions and earnings.</p>
+            </div>
+            <form onsubmit="addReloadInline(event)" class="flex flex-wrap gap-2">
+              <input type="text" id="new-reload-num" required placeholder="Mobile number" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-reload-amount" required step="0.01" min="1" placeholder="Load ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <input type="number" id="new-reload-fee" step="0.01" min="0" placeholder="Fee ₱" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Load</button>
+            </form>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4">Mobile Number</th>
+                  <th class="py-3 px-4 text-right">Load Amount</th>
+                  <th class="py-3 px-4 text-right">Fee</th>
+                  <th class="py-3 px-4 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${logs.length === 0 ? `
+                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No reload logs yet.</td></tr>
+                ` : logs.map(r => `
+                  <tr class="hover:bg-slate-50/80">
+                    <td class="py-3 px-4 font-mono font-bold text-slate-800">${escapeHtml(r.number)}</td>
+                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(r.amount)}</td>
+                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatPeso(r.fee || 0)}</td>
+                    <td class="py-3 px-4 text-center">
+                      <button onclick="deleteReload('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -1918,70 +1853,109 @@
 
     function addReloadInline(e) {
       e.preventDefault();
-      const network = document.getElementById('reload-type').value;
-      const mobile = document.getElementById('reload-mobile').value.trim();
-      const amount = Number(document.getElementById('reload-amount').value) || 0;
-      if (!mobile || amount <= 0) return;
-      appState.reloads.unshift({
-        id: 'GC-' + Date.now(),
-        network,
-        mobile,
+      const number = document.getElementById('new-reload-num').value.trim();
+      const amount = Number(document.getElementById('new-reload-amount').value) || 0;
+      const fee = Number(document.getElementById('new-reload-fee').value) || 0;
+      if (!number || amount <= 0) return;
+      appState.reloadLogs.unshift({
+        id: 'RL-' + Date.now(),
+        number,
         amount,
-        status: 'Completed'
+        fee,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
       });
       saveState();
-      showToast(`${network} logged for ${mobile}!`, 'success');
+      showToast('Reload logged!', 'success');
       render();
     }
 
-    function renderSettingsView() {
-      const settings = appState.storeSettings || {};
+    function deleteReload(id) {
+      appState.reloadLogs = (appState.reloadLogs || []).filter(r => String(r.id) !== String(id));
+      saveState();
+      showToast('Reload log deleted.', 'info');
+      render();
+    }
+
+    function renderReportsView() {
+      const dateVal = appState.dashboardDate || new Date().toISOString().slice(0, 10);
+      const metrics = getMetricsForDate(dateVal);
+      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+
       return `
-        <div class="max-w-2xl bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200/80 space-y-5">
-          <div>
-            <h2 class="font-bold text-slate-800 text-lg">Store & Receipt Settings</h2>
-            <p class="text-xs text-slate-500">Customize your shop branding, branch details, and receipt message</p>
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Summary Report (${escapeHtml(dateVal)})</h2>
+              <p class="text-xs text-slate-500">Financial snapshot based on recorded transactions.</p>
+            </div>
+            <input
+              type="date"
+              value="${escapeHtml(dateVal)}"
+              onchange="onDashboardDateChange(this.value)"
+              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium"
+            />
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-blue-50 border border-blue-100">
+              <p class="text-xs font-semibold text-blue-700">Daily Sales</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.totalSales)}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-lime-50 border border-lime-200">
+              <p class="text-xs font-semibold text-lime-800">Gross Profit</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.grossProfit)}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+              <p class="text-xs font-semibold text-emerald-800">Net Income</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.netIncome)}</p>
+            </div>
+            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+              <p class="text-xs font-semibold text-rose-700">Uncollected Utang</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(totalUtang)}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSettingsView() {
+      const s = appState.storeSettings || DEFAULT_SETTINGS;
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 max-w-2xl space-y-6">
           <form onsubmit="saveStoreSettings(event)" class="space-y-4">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Settings</h2>
+              <p class="text-xs text-slate-500">Customize your store name, branch, and receipt details.</p>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="set-store-name" class="block text-xs font-bold uppercase text-slate-600 mb-1">Store Name</label>
-                <input type="text" id="set-store-name" required value="${settings.storeName || 'INFO SHOP'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Store Name</label>
+                <input type="text" id="set-store-name" value="${escapeHtml(s.storeName || 'INFO SHOP')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label for="set-branch-name" class="block text-xs font-bold uppercase text-slate-600 mb-1">Branch Name</label>
-                <input type="text" id="set-branch-name" required value="${settings.branchName || 'Main Store'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Branch Name</label>
+                <input type="text" id="set-branch-name" value="${escapeHtml(s.branchName || 'Main Store')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
               </div>
             </div>
 
             <div>
-              <label for="set-address" class="block text-xs font-bold uppercase text-slate-600 mb-1">Store Address</label>
-              <input type="text" id="set-address" value="${settings.address || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Address</label>
+              <input type="text" id="set-address" value="${escapeHtml(s.address || '')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
 
             <div>
-              <label for="set-receipt-footer" class="block text-xs font-bold uppercase text-slate-600 mb-1">Receipt Footer Note</label>
-              <input type="text" id="set-receipt-footer" value="${settings.receiptFooter || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Receipt Footer Message</label>
+              <input type="text" id="set-receipt-footer" value="${escapeHtml(s.receiptFooter || 'Thank you for shopping!')}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
 
-            <div class="pt-2 flex flex-wrap items-center justify-between gap-3">
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm px-5 py-2.5 rounded-xl shadow-xs flex items-center gap-2 transition">
-                <i data-lucide="save" class="w-4 h-4"></i>
-                <span>Save Settings</span>
-              </button>
-
-              <button type="button" onclick="resetDemoDataModal()" class="px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-sm flex items-center gap-2 transition">
-                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-                <span>Reset Store Data</span>
-              </button>
-            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-bold text-sm">Save Settings</button>
           </form>
 
           <div class="pt-5 border-t border-slate-200 space-y-3">
             <div>
               <h3 class="font-bold text-slate-800 text-sm">Data Backup & Restore</h3>
-              <p class="text-xs text-slate-500">Lahat ng data ay awtomatikong naka-save sa browser. Pwede ka ring mag-download ng backup file o mag-restore.</p>
+              <p class="text-xs text-slate-500">All data is automatically saved in your browser. You can also download a backup file or restore from one.</p>
             </div>
             <div class="flex flex-wrap gap-2.5">
               <button type="button" onclick="exportStoreBackup()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition">
@@ -1999,6 +1973,20 @@
       `;
     }
 
+    function saveStoreSettings(e) {
+      e.preventDefault();
+      appState.storeSettings = {
+        storeName: (document.getElementById('set-store-name').value || '').trim() || 'INFO SHOP',
+        branchName: (document.getElementById('set-branch-name').value || '').trim() || 'Main Store',
+        address: (document.getElementById('set-address').value || '').trim(),
+        receiptFooter: (document.getElementById('set-receipt-footer').value || '').trim() || 'Thank you for shopping!'
+      };
+      saveState();
+      applyStoreBranding();
+      showToast('Store settings saved!', 'success');
+      render();
+    }
+
     function exportStoreBackup() {
       try {
         saveState();
@@ -2013,85 +2001,123 @@
         URL.revokeObjectURL(url);
         showToast('Backup file downloaded!', 'success');
       } catch (err) {
-        showToast('Hindi ma-export ang backup.', 'error');
+        showToast('Unable to export backup.', 'error');
       }
     }
 
     function importStoreBackup(event) {
-      const file = event.target.files && event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           appState = {
-            ...structuredClone(DEFAULT_STATE),
+            ...cloneData(DEFAULT_STATE),
             ...parsed,
             storeSettings: {
               ...DEFAULT_SETTINGS,
               ...(parsed.storeSettings || {})
-            },
-            products: Array.isArray(parsed.products) ? parsed.products : [],
-            sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-            customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-            suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
-            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-            reloads: Array.isArray(parsed.reloads) ? parsed.reloads : [],
-            cart: Array.isArray(parsed.cart) ? parsed.cart : []
+            }
           };
           saveState();
           applyStoreBranding();
-          checkAndNotifyStockChanges(false);
-          showToast('Backup restored successfully!', 'success');
           render();
+          showToast('Backup restored successfully!', 'success');
         } catch (err) {
           showToast('Invalid backup file.', 'error');
         }
-        event.target.value = '';
       };
       reader.readAsText(file);
+      event.target.value = '';
     }
 
-    function saveStoreSettings(e) {
-      e.preventDefault();
-      appState.storeSettings = {
-        storeName: (document.getElementById('set-store-name').value || '').trim() || 'INFO SHOP',
-        branchName: (document.getElementById('set-branch-name').value || '').trim() || 'Main Store',
-        address: (document.getElementById('set-address').value || '').trim(),
-        receiptFooter: (document.getElementById('set-receipt-footer').value || '').trim() || 'Salamat po sa pagbili!'
-      };
+    function openModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    function closeModal(modalId) {
+      const el = document.getElementById(modalId);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function resetDemoDataModal() {
+      openModal('reset-modal');
+    }
+
+    function confirmResetDemoData() {
+      appState = cloneData(DEFAULT_STATE);
       saveState();
+      closeModal('reset-modal');
       applyStoreBranding();
-      showToast('Store settings saved!', 'success');
       render();
+      showToast('Store data has been reset.', 'success');
     }
 
-    // ---------------------------------------------------------
-    // 10. INITIALIZATION
-    // ---------------------------------------------------------
-    document.addEventListener('click', (event) => {
-      const dropdown = document.getElementById('stock-alerts-dropdown');
-      const alertBtn = document.getElementById('stock-alert-btn');
-      if (dropdown && !dropdown.classList.contains('hidden')) {
-        const clickedInsideDropdown = dropdown.contains(event.target);
-        const clickedAlertBtn = alertBtn && alertBtn.contains(event.target);
-        if (!clickedInsideDropdown && !clickedAlertBtn) {
-          toggleStockAlertsDropdown(false);
-        }
+    function render() {
+      applyStoreBranding();
+      renderSidebar();
+      updateStockAlertsUI();
+
+      const navItem = NAV_ITEMS.find(n => n.id === appState.activeRoute) || NAV_ITEMS[0];
+      const titleEl = document.getElementById('header-page-title');
+      if (titleEl) titleEl.textContent = navItem.label;
+
+      const mainEl = document.getElementById('main-content');
+      if (!mainEl) return;
+
+      switch (appState.activeRoute) {
+        case 'pos':
+          mainEl.innerHTML = renderPosView();
+          break;
+        case 'products':
+          mainEl.innerHTML = renderProductsTableView(false);
+          break;
+        case 'sales':
+          mainEl.innerHTML = renderSalesView();
+          break;
+        case 'customers':
+          mainEl.innerHTML = renderCustomersView();
+          break;
+        case 'suppliers':
+          mainEl.innerHTML = renderUtangView();
+          break;
+        case 'expenses':
+          mainEl.innerHTML = renderExpensesView();
+          break;
+        case 'gcash':
+          mainEl.innerHTML = renderGcashView();
+          break;
+        case 'reload':
+          mainEl.innerHTML = renderReloadView();
+          break;
+        case 'inventory':
+          mainEl.innerHTML = renderProductsTableView(true);
+          break;
+        case 'reports':
+          mainEl.innerHTML = renderReportsView();
+          break;
+        case 'settings':
+          mainEl.innerHTML = renderSettingsView();
+          break;
+        case 'dashboard':
+        default:
+          mainEl.innerHTML = renderDashboardView();
+          break;
       }
-    });
 
-    window.addEventListener('resize', () => {
-      updateBodyScrollLock();
-    });
-
-    window.addEventListener('beforeunload', () => {
-      saveState();
-    });
+      if (typeof lucide !== 'undefined') {
+        lucide.createIcons();
+      }
+    }
 
     document.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      checkAndNotifyStockChanges(false);
       render();
     });
   </script>
