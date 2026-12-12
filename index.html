@@ -382,13 +382,45 @@
     const STORAGE_KEY = 'info_shop_pos_v161_state';
     const LOW_STOCK_THRESHOLD = 5;
 
-    function getProductLowStockLimit(product) {
-      const custom = Number(product && product.lowStock);
-      if (Number.isFinite(custom) && custom >= 0) {
-        return custom;
-      }
-      return LOW_STOCK_THRESHOLD;
-    }
+    const DEFAULT_SETTINGS = {
+      storeName: 'INFO SHOP',
+      branchName: 'Main Store',
+      address: 'Naic, Cavite, Philippines',
+      receiptFooter: 'Thank you for shopping!'
+    };
+
+    const DEFAULT_STATE = {
+      activeRoute: 'dashboard',
+      dashboardDate: new Date().toISOString().slice(0, 10),
+      posSearch: '',
+      posCategory: 'All',
+      posDiscountPercent: 0,
+      cart: [],
+      paymentMethod: 'Cash',
+      products: [],
+      sales: [],
+      customers: [],
+      suppliers: [],
+      expenses: [],
+      gcashLogs: [],
+      reloadLogs: [],
+      storeSettings: { ...DEFAULT_SETTINGS }
+    };
+
+    const NAV_ITEMS = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', activeBg: '#1976D2', iconColor: '#1976D2' },
+      { id: 'pos', label: 'POS', icon: 'calculator', activeBg: '#1976D2', iconColor: '#0F172A' },
+      { id: 'products', label: 'Products', icon: 'package', activeBg: '#1976D2', iconColor: '#D97706' },
+      { id: 'sales', label: 'Sales', icon: 'receipt', activeBg: '#1976D2', iconColor: '#7C3AED' },
+      { id: 'customers', label: 'Customers', icon: 'users', activeBg: '#1976D2', iconColor: '#E11D48' },
+      { id: 'suppliers', label: 'Utang', icon: 'book-open', activeBg: '#1976D2', iconColor: '#059669' },
+      { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: '#1976D2', iconColor: '#F97316' },
+      { id: 'gcash', label: 'GCash', icon: 'smartphone', activeBg: '#1976D2', iconColor: '#0284C7' },
+      { id: 'reload', label: 'Reload', icon: 'refresh-cw', activeBg: '#1976D2', iconColor: '#0D9488' },
+      { id: 'inventory', label: 'Inventory', icon: 'clipboard-list', activeBg: '#1976D2', iconColor: '#2563EB' },
+      { id: 'reports', label: 'Reports', icon: 'bar-chart-3', activeBg: '#1976D2', iconColor: '#4F46E5' },
+      { id: 'settings', label: 'Settings', icon: 'settings', activeBg: '#1976D2', iconColor: '#475569' }
+    ];
 
     function escapeHtml(value) {
       return String(value ?? '')
@@ -406,6 +438,122 @@
         }
       } catch (e) {}
       return JSON.parse(JSON.stringify(obj));
+    }
+
+    function formatPeso(amount) {
+      const num = Number(amount) || 0;
+      return '₱' + num.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function normalizeImageInputUrl(rawUrl) {
+      const trimmed = String(rawUrl || '').trim();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('data:image/')) return trimmed;
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      if (trimmed.startsWith('/')) return trimmed;
+      return 'https://' + trimmed;
+    }
+
+    function getProductImageUrl(product) {
+      const raw = product && product.image ? String(product.image).trim() : '';
+      if (!raw) {
+        return 'https://placehold.co/300x200/e2e8f0/334155?text=Item';
+      }
+      return normalizeImageInputUrl(raw);
+    }
+
+    function handleProductImageFileChange(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file.', 'warning');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const imgInput = document.getElementById('prod-image');
+        const previewEl = document.getElementById('prod-image-preview');
+        if (imgInput) imgInput.value = result;
+        if (previewEl) previewEl.src = result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearProductImageInput() {
+      const imgInput = document.getElementById('prod-image');
+      const fileInput = document.getElementById('prod-image-file');
+      const previewEl = document.getElementById('prod-image-preview');
+      if (imgInput) imgInput.value = '';
+      if (fileInput) fileInput.value = '';
+      if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
+    }
+
+    function getProductLowStockLimit(product) {
+      const custom = Number(product && product.lowStock);
+      if (Number.isFinite(custom) && custom >= 0) {
+        return custom;
+      }
+      return LOW_STOCK_THRESHOLD;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneData(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneData(DEFAULT_STATE),
+          ...parsed,
+          cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+          products: Array.isArray(parsed.products) ? parsed.products : [],
+          sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+          gcashLogs: Array.isArray(parsed.gcashLogs) ? parsed.gcashLogs : [],
+          reloadLogs: Array.isArray(parsed.reloadLogs) ? parsed.reloadLogs : [],
+          storeSettings: {
+            ...DEFAULT_SETTINGS,
+            ...(parsed.storeSettings || {})
+          }
+        };
+      } catch (err) {
+        return cloneData(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (err) {
+        // Ignore storage quota errors
+      }
+    }
+
+    let appState = loadState();
+    let posCartBannerTimeout = null;
+    let posCartBannerText = '';
+
+    function showPosCartBanner(message) {
+      posCartBannerText = String(message || '');
+      const bannerEl = document.getElementById('pos-cart-banner');
+      const textEl = document.getElementById('pos-cart-banner-text');
+      if (bannerEl && textEl) {
+        textEl.textContent = posCartBannerText;
+        bannerEl.classList.remove('hidden');
+      }
+      if (posCartBannerTimeout) {
+        clearTimeout(posCartBannerTimeout);
+      }
+      posCartBannerTimeout = setTimeout(() => {
+        posCartBannerText = '';
+        const el = document.getElementById('pos-cart-banner');
+        if (el) el.classList.add('hidden');
+      }, 2400);
     }
 
     function showToast(message, type = 'info') {
@@ -504,158 +652,18 @@
       render();
     }
 
-    const DEFAULT_SETTINGS = {
-      storeName: 'INFO SHOP',
-      branchName: 'Main Store',
-      address: 'Naic, Cavite, Philippines',
-      receiptFooter: 'Thank you for shopping!'
-    };
-
-    const DEFAULT_STATE = {
-      activeRoute: 'dashboard',
-      dashboardDate: new Date().toISOString().slice(0, 10),
-      posSearch: '',
-      posCategory: 'All',
-      posDiscountPercent: 0,
-      cart: [],
-      paymentMethod: 'Cash',
-      products: [],
-      sales: [],
-      customers: [],
-      suppliers: [],
-      expenses: [],
-      gcashLogs: [],
-      reloadLogs: [],
-      storeSettings: { ...DEFAULT_SETTINGS }
-    };
-
-    const NAV_ITEMS = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', activeBg: '#1976D2', iconColor: '#1976D2' },
-      { id: 'pos', label: 'POS', icon: 'calculator', activeBg: '#1976D2', iconColor: '#0F172A' },
-      { id: 'products', label: 'Products', icon: 'package', activeBg: '#1976D2', iconColor: '#D97706' },
-      { id: 'sales', label: 'Sales', icon: 'receipt', activeBg: '#1976D2', iconColor: '#7C3AED' },
-      { id: 'customers', label: 'Customers', icon: 'users', activeBg: '#1976D2', iconColor: '#E11D48' },
-      { id: 'suppliers', label: 'Utang', icon: 'book-open', activeBg: '#1976D2', iconColor: '#059669' },
-      { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: '#1976D2', iconColor: '#F97316' },
-      { id: 'gcash', label: 'GCash', icon: 'smartphone', activeBg: '#1976D2', iconColor: '#0284C7' },
-      { id: 'reload', label: 'Reload', icon: 'refresh-cw', activeBg: '#1976D2', iconColor: '#0D9488' },
-      { id: 'inventory', label: 'Inventory', icon: 'clipboard-list', activeBg: '#1976D2', iconColor: '#2563EB' },
-      { id: 'reports', label: 'Reports', icon: 'bar-chart-3', activeBg: '#1976D2', iconColor: '#4F46E5' },
-      { id: 'settings', label: 'Settings', icon: 'settings', activeBg: '#1976D2', iconColor: '#475569' }
-    ];
-
-    let appState = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          return cloneData(DEFAULT_STATE);
-        }
-        const parsed = JSON.parse(raw);
-        return {
-          ...cloneData(DEFAULT_STATE),
-          ...parsed,
-          cart: Array.isArray(parsed.cart) ? parsed.cart : [],
-          products: Array.isArray(parsed.products) ? parsed.products : [],
-          sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-          suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
-          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-          gcashLogs: Array.isArray(parsed.gcashLogs) ? parsed.gcashLogs : [],
-          reloadLogs: Array.isArray(parsed.reloadLogs) ? parsed.reloadLogs : [],
-          storeSettings: {
-            ...DEFAULT_SETTINGS,
-            ...(parsed.storeSettings || {})
-          }
-        };
-      } catch (err) {
-        return cloneData(DEFAULT_STATE);
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      } catch (err) {
-        showToast('Unable to save to browser storage.', 'warning');
-      }
-    }
-
-    window.addEventListener('beforeunload', () => {
-      saveState();
-    });
-
-    function formatPeso(amount) {
-      const num = Number(amount) || 0;
-      return '₱' + num.toLocaleString('en-PH', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-      });
-    }
-
-    function getProductImageUrl(product) {
-      const raw = product && typeof product.image === 'string' ? product.image.trim() : '';
-      if (raw) {
-        if (/^(https?:\/\/|data:image\/)/i.test(raw)) {
-          return raw;
-        }
-        return 'https://' + raw.replace(/^\/+/, '');
-      }
-      const label = encodeURIComponent((product && product.name) ? product.name.slice(0, 18) : 'Product');
-      return `https://placehold.co/300x200/e2e8f0/334155?text=${label}`;
-    }
-
-    function normalizeImageInputUrl(urlStr) {
-      const trimmed = String(urlStr || '').trim();
-      if (!trimmed) return '';
-      if (/^(https?:\/\/|data:image\/)/i.test(trimmed)) {
-        return trimmed;
-      }
-      return 'https://' + trimmed.replace(/^\/+/, '');
-    }
-
-    function handleProductImageFileChange(event) {
-      const file = event && event.target && event.target.files && event.target.files[0];
-      if (!file) return;
-      if (!file.type || !file.type.startsWith('image/')) {
-        showToast('Please select a valid image file.', 'warning');
-        event.target.value = '';
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        const result = String(reader.result || '');
-        const imgEl = document.getElementById('prod-image');
-        const previewEl = document.getElementById('prod-image-preview');
-        if (imgEl) imgEl.value = result;
-        if (previewEl) previewEl.src = result || 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearProductImageInput() {
-      const imgEl = document.getElementById('prod-image');
-      const fileEl = document.getElementById('prod-image-file');
-      const previewEl = document.getElementById('prod-image-preview');
-      if (imgEl) imgEl.value = '';
-      if (fileEl) fileEl.value = '';
-      if (previewEl) previewEl.src = 'https://placehold.co/120x120/e2e8f0/334155?text=Preview';
-    }
-
     function renderSidebar() {
-      const nav = document.getElementById('sidebar-nav');
-      if (!nav) return;
-
-      nav.innerHTML = NAV_ITEMS.map(item => {
+      const navEl = document.getElementById('sidebar-nav');
+      if (!navEl) return;
+      navEl.innerHTML = NAV_ITEMS.map(item => {
         const isActive = appState.activeRoute === item.id;
         return `
           <button
             type="button"
             onclick="navigateTo('${item.id}')"
-            class="w-full px-5 py-2 flex items-center gap-3.5 text-left text-sm font-semibold transition ${
+            class="w-full px-4 py-2.5 flex items-center gap-3.5 text-sm font-semibold transition text-left ${
               isActive
-                ? 'bg-[#1976D2] text-white shadow-xs'
+                ? 'bg-[#1976D2] text-white font-bold shadow-xs'
                 : 'text-slate-700 hover:bg-slate-100'
             }"
           >
@@ -666,188 +674,151 @@
       }).join('');
     }
 
-    function getMetricsForDate(dateStr) {
-      const targetDate = dateStr || appState.dashboardDate || new Date().toISOString().slice(0, 10);
-      const daySales = (appState.sales || []).filter(s => s.date === targetDate && !s.voided);
-      const totalSales = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-
-      let grossProfit = 0;
-      daySales.forEach(sale => {
-        (sale.items || []).forEach(item => {
-          const prod = (appState.products || []).find(p => String(p.id) === String(item.id));
-          const cost = prod ? (Number(prod.cost) || 0) : (Number(item.cost) || 0);
-          const price = Number(item.price) || 0;
-          const qty = Number(item.qty) || 0;
-          grossProfit += (price - cost) * qty;
-        });
-      });
-
-      const dayExpenses = (appState.expenses || [])
-        .filter(e => e.date === targetDate)
-        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-
-      const netIncome = grossProfit - dayExpenses;
-
-      const lowStockCount = (appState.products || []).filter(p => {
-        const stock = Number(p.stock) || 0;
-        return stock <= getProductLowStockLimit(p);
-      }).length;
-
-      return {
-        totalSales,
-        grossProfit,
-        netIncome,
-        lowStockCount,
-        daySalesCount: daySales.length
-      };
+    function getActiveSalesForDate(dateStr) {
+      return (appState.sales || []).filter(s => !s.voided && (!dateStr || s.date === dateStr));
     }
 
     function renderDashboardView() {
-      const dateVal = appState.dashboardDate || new Date().toISOString().slice(0, 10);
-      const metrics = getMetricsForDate(dateVal);
+      const selectedDate = appState.dashboardDate || new Date().toISOString().slice(0, 10);
+      const daySales = getActiveSalesForDate(selectedDate);
+      const dayExpenses = (appState.expenses || []).filter(e => !selectedDate || e.date === selectedDate);
+      const dayGcash = (appState.gcashLogs || []).filter(g => !selectedDate || g.date === selectedDate);
 
-      const cards = [
-        {
-          title: 'Total Sales',
-          value: formatPeso(metrics.totalSales),
-          bg: '#64B5F6',
-          icon: 'trending-up',
-          route: 'sales'
-        },
-        {
-          title: 'Gross Profit',
-          value: formatPeso(metrics.grossProfit),
-          bg: '#DCE775',
-          icon: 'coins',
-          route: 'reports'
-        },
-        {
-          title: 'Net Income',
-          value: formatPeso(metrics.netIncome),
-          bg: '#81C784',
-          icon: 'piggy-bank',
-          route: 'reports'
-        },
-        {
-          title: 'Low Stock Alerts',
-          value: String(metrics.lowStockCount),
-          bg: '#E57373',
-          icon: 'alert-circle',
-          route: 'inventory'
-        }
-      ];
+      const grossSales = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const totalExpenses = dayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const gcashFees = dayGcash.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      const netProfit = grossSales + gcashFees - totalExpenses;
+
+      const recentSales = (appState.sales || []).slice(0, 8);
 
       return `
         <div class="space-y-5">
-          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-800">Store Overview</h2>
-              <p class="text-xs text-slate-500">Daily summary for sales, profit, net income, and stock alerts.</p>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Overview</h2>
+              <p class="text-xs text-slate-500">Summary for <strong>${escapeHtml(selectedDate)}</strong></p>
             </div>
             <div class="flex items-center gap-2">
-              <label for="dashboard-date-input" class="text-xs font-semibold text-slate-600">Date:</label>
+              <label for="dash-date-input" class="text-xs font-semibold text-slate-600">Date:</label>
               <input
                 type="date"
-                id="dashboard-date-input"
-                value="${escapeHtml(dateVal)}"
-                onchange="onDashboardDateChange(this.value)"
-                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#1976D2]"
+                id="dash-date-input"
+                value="${escapeHtml(selectedDate)}"
+                onchange="changeDashboardDate(this.value)"
+                class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold"
               />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-            ${cards.map(c => `
-              <button
-                type="button"
-                onclick="navigateTo('${c.route}')"
-                style="background-color: ${c.bg};"
-                class="text-left rounded-2xl p-5 text-slate-900 shadow-xs hover:shadow-md transition active:scale-[0.99] flex items-center justify-between gap-3"
-              >
-                <div>
-                  <p class="text-xs font-bold uppercase tracking-wider text-slate-800/80">${escapeHtml(c.title)}</p>
-                  <p class="text-2xl sm:text-3xl font-extrabold mt-1.5 tracking-tight">${escapeHtml(c.value)}</p>
-                </div>
-                <div class="w-12 h-12 rounded-2xl bg-white/40 flex items-center justify-center shrink-0">
-                  <i data-lucide="${c.icon}" class="w-6 h-6 text-slate-900"></i>
-                </div>
-              </button>
-            `).join('')}
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
-            <div class="flex items-center justify-between mb-3">
-              <h3 class="font-bold text-slate-800 text-sm sm:text-base">Recent Transactions (${escapeHtml(dateVal)})</h3>
-              <button onclick="navigateTo('pos')" class="text-xs font-bold text-[#1976D2] hover:underline">+ New POS Sale</button>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Gross Sales</p>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(grossSales)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">${daySales.length} active sale(s)</p>
             </div>
-            ${renderRecentSalesMiniTable(dateVal)}
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">GCash Service Fees</p>
+              <p class="text-2xl font-extrabold text-sky-600 mt-1">${formatPeso(gcashFees)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">${dayGcash.length} GCash log(s)</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Expenses</p>
+              <p class="text-2xl font-extrabold text-rose-600 mt-1">${formatPeso(totalExpenses)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">${dayExpenses.length} expense item(s)</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Net Cashflow</p>
+              <p class="text-2xl font-extrabold ${netProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netProfit)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Sales + Fees - Expenses</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-base">Recent Transactions</h3>
+              <button onclick="navigateTo('sales')" class="text-xs font-semibold text-[#1976D2] hover:underline">View All Sales</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Receipt</th>
+                    <th class="py-3 px-4">Method</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Total</th>
+                    <th class="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${recentSales.length === 0 ? `
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No transactions recorded yet.</td></tr>
+                  ` : recentSales.map(s => `
+                    <tr class="${s.voided ? 'bg-slate-50/70 text-slate-400 line-through' : 'hover:bg-slate-50/80'}">
+                      <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(s.id)}</td>
+                      <td class="py-3 px-4 text-xs">${escapeHtml(s.method || 'Cash')}</td>
+                      <td class="py-3 px-4 text-xs no-underline">
+                        ${s.voided
+                          ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">Voided</span>`
+                          : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Completed</span>`
+                        }
+                      </td>
+                      <td class="py-3 px-4 text-right font-bold">${formatPeso(s.total)}</td>
+                      <td class="py-3 px-4 text-center no-underline">
+                        <div class="inline-flex items-center gap-1.5">
+                          <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Receipt</button>
+                          ${!s.voided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       `;
     }
 
-    function renderRecentSalesMiniTable(dateVal) {
-      const sales = (appState.sales || []).filter(s => s.date === dateVal).slice(0, 6);
-      if (sales.length === 0) {
-        return `<p class="text-xs text-slate-400 py-6 text-center">No sales recorded on this date yet.</p>`;
-      }
-      return `
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-100 text-[11px] uppercase text-slate-400">
-                <th class="py-2 pr-3">Receipt #</th>
-                <th class="py-2 px-3">Method</th>
-                <th class="py-2 px-3 text-right">Total</th>
-                <th class="py-2 pl-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 text-xs">
-              ${sales.map(s => {
-                const isVoided = Boolean(s.voided);
-                return `
-                <tr class="${isVoided ? 'bg-rose-50/40 text-slate-400' : ''}">
-                  <td class="py-2.5 pr-3 font-mono font-semibold ${isVoided ? 'line-through text-rose-500' : 'text-slate-700'}">${escapeHtml(s.id)} ${isVoided ? '<span class="ml-1 text-[10px] font-sans font-bold uppercase no-underline px-1.5 py-0.5 rounded bg-rose-100 text-rose-700">Void</span>' : ''}</td>
-                  <td class="py-2.5 px-3 ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.method || 'Cash')}</td>
-                  <td class="py-2.5 px-3 text-right font-bold ${isVoided ? 'line-through' : 'text-slate-900'}">${formatPeso(s.total)}</td>
-                  <td class="py-2.5 pl-3 text-right whitespace-nowrap">
-                    <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="text-[#1976D2] font-semibold hover:underline mr-2">View</button>
-                    ${!isVoided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="text-rose-600 font-semibold hover:underline">Void</button>` : ''}
-                  </td>
-                </tr>
-              `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-
-    function onDashboardDateChange(val) {
+    function changeDashboardDate(val) {
       appState.dashboardDate = val || new Date().toISOString().slice(0, 10);
       saveState();
       render();
     }
 
     function renderPosView() {
-      const categories = ['All', ...Array.from(new Set((appState.products || []).map(p => p.category).filter(Boolean)))];
-      const searchLower = (appState.posSearch || '').trim().toLowerCase();
+      const search = (appState.posSearch || '').trim().toLowerCase();
+      const activeCat = appState.posCategory || 'All';
+      const products = appState.products || [];
 
-      const filteredProducts = (appState.products || []).filter(p => {
-        const matchesCat = appState.posCategory === 'All' || p.category === appState.posCategory;
-        const matchesSearch = !searchLower ||
-          String(p.name || '').toLowerCase().includes(searchLower) ||
-          String(p.sku || '').toLowerCase().includes(searchLower);
-        return matchesCat && matchesSearch;
+      const categorySet = new Set(['All', 'Beverages', 'Snacks & Noodles', 'Canned Goods', 'Personal Care', 'Household', 'E-Load / Digital']);
+      products.forEach(p => {
+        if (p && p.category) categorySet.add(String(p.category));
+      });
+      const categories = Array.from(categorySet);
+
+      const filteredProducts = products.filter(p => {
+        const matchesCat = activeCat === 'All' || String(p.category || '') === activeCat;
+        if (!matchesCat) return false;
+        if (!search) return true;
+        const name = String(p.name || '').toLowerCase();
+        const sku = String(p.sku || '').toLowerCase();
+        return name.includes(search) || sku.includes(search);
       });
 
-      const cartSubtotal = (appState.cart || []).reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
-      const discountPct = Math.max(0, Math.min(100, Number(appState.posDiscountPercent) || 0));
-      const discountAmt = cartSubtotal * (discountPct / 100);
-      const cartTotal = Math.max(0, cartSubtotal - discountAmt);
+      const { subtotal, discountPct, total } = getCartTotals();
 
       return `
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="space-y-4">
+          <div id="pos-cart-banner" class="${posCartBannerText ? '' : 'hidden '}bg-emerald-600 text-white rounded-2xl px-4 py-3 shadow-sm flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="check-circle-2" class="w-5 h-5 shrink-0"></i>
+              <p id="pos-cart-banner-text" class="text-xs sm:text-sm font-bold truncate">${escapeHtml(posCartBannerText)}</p>
+            </div>
+            <button type="button" onclick="this.parentElement.classList.add('hidden'); posCartBannerText = '';" class="text-xs font-semibold text-emerald-100 hover:text-white shrink-0">
+              Dismiss
+            </button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Left: Product Catalog -->
           <div class="lg:col-span-7 xl:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 space-y-4">
             <div class="flex flex-col sm:flex-row gap-2.5 justify-between">
@@ -868,7 +839,7 @@
 
             <div class="flex gap-1.5 overflow-x-auto pb-1">
               ${categories.map(cat => {
-                const active = appState.posCategory === cat;
+                const active = activeCat === cat;
                 return `
                   <button
                     type="button"
@@ -953,7 +924,7 @@
             <div class="border-t border-slate-100 pt-3 space-y-2 text-xs">
               <div class="flex justify-between text-slate-600">
                 <span>Subtotal</span>
-                <span class="font-semibold">${formatPeso(cartSubtotal)}</span>
+                <span class="font-semibold">${formatPeso(subtotal)}</span>
               </div>
               <div class="flex items-center justify-between text-slate-600">
                 <label for="pos-discount-input">Discount (%)</label>
@@ -969,7 +940,7 @@
               </div>
               <div class="flex justify-between text-base font-extrabold text-slate-900 pt-1 border-t border-slate-100">
                 <span>Total</span>
-                <span class="text-[#1976D2]">${formatPeso(cartTotal)}</span>
+                <span class="text-[#1976D2]">${formatPeso(total)}</span>
               </div>
             </div>
 
@@ -979,9 +950,10 @@
               ${(appState.cart || []).length === 0 ? 'disabled' : ''}
               class="w-full py-3 rounded-xl bg-[#1976D2] hover:bg-blue-700 disabled:bg-slate-300 text-white font-bold text-sm shadow-xs transition"
             >
-              Checkout (${formatPeso(cartTotal)})
+              Checkout (${formatPeso(total)})
             </button>
           </div>
+        </div>
         </div>
       `;
     }
@@ -989,7 +961,17 @@
     function updatePosSearch(val) {
       appState.posSearch = val;
       saveState();
-      render();
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        mainEl.innerHTML = renderPosView();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        const input = mainEl.querySelector('input[placeholder*="Search product"]');
+        if (input) {
+          input.focus();
+          const len = input.value.length;
+          input.setSelectionRange(len, len);
+        }
+      }
     }
 
     function setPosCategory(cat) {
@@ -1021,6 +1003,7 @@
           return;
         }
         existing.qty += 1;
+        showPosCartBanner(`${prod.name} added to cart (Qty: ${existing.qty})`);
       } else {
         appState.cart.push({
           id: prod.id,
@@ -1029,6 +1012,7 @@
           cost: Number(prod.cost) || 0,
           qty: 1
         });
+        showPosCartBanner(`${prod.name} added to cart (Qty: 1)`);
       }
       saveState();
       render();
@@ -1238,6 +1222,368 @@
       showToast(`Transaction ${sale.id} voided and stock restored.`, 'success');
     }
 
+    function renderSalesView() {
+      const sales = appState.sales || [];
+      const activeTotal = sales.filter(s => !s.voided).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Sales History</h2>
+              <p class="text-xs text-slate-500">Active sales total: <strong>${formatPeso(activeTotal)}</strong></p>
+            </div>
+            <button onclick="navigateTo('pos')" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold">
+              + New Sale
+            </button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                  <th class="py-3 px-4">Receipt</th>
+                  <th class="py-3 px-4">Date / Time</th>
+                  <th class="py-3 px-4">Method</th>
+                  <th class="py-3 px-4">Status</th>
+                  <th class="py-3 px-4 text-right">Total</th>
+                  <th class="py-3 px-4 text-center">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${sales.length === 0 ? `
+                  <tr><td colspan="6" class="py-8 text-center text-slate-400">No sales yet.</td></tr>
+                ` : sales.map(s => `
+                  <tr class="${s.voided ? 'bg-slate-50/70 text-slate-400 line-through' : 'hover:bg-slate-50/80'}">
+                    <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(s.id)}</td>
+                    <td class="py-3 px-4 text-xs">${escapeHtml(s.timestamp || s.date || '')}</td>
+                    <td class="py-3 px-4 text-xs">${escapeHtml(s.method || 'Cash')}</td>
+                    <td class="py-3 px-4 text-xs no-underline">
+                      ${s.voided
+                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[11px]">Voided</span>`
+                        : `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[11px]">Completed</span>`
+                      }
+                    </td>
+                    <td class="py-3 px-4 text-right font-bold">${formatPeso(s.total)}</td>
+                    <td class="py-3 px-4 text-center no-underline">
+                      <div class="inline-flex items-center gap-1.5">
+                        <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Receipt</button>
+                        ${!s.voided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCustomersView() {
+      const customers = appState.customers || [];
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customers</h2>
+            <p class="text-xs text-slate-500">Keep track of regular store customers.</p>
+          </div>
+          <form onsubmit="addCustomerEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="cust-name" required placeholder="Customer name" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="cust-phone" placeholder="Phone / Notes" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Customer</button>
+          </form>
+          <div class="divide-y divide-slate-100 text-sm">
+            ${customers.length === 0 ? `
+              <p class="py-6 text-center text-xs text-slate-400">No customers added yet.</p>
+            ` : customers.map(c => `
+              <div class="py-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-800">${escapeHtml(c.name)}</p>
+                  ${c.phone ? `<p class="text-xs text-slate-500">${escapeHtml(c.phone)}</p>` : ''}
+                </div>
+                <button onclick="deleteCustomerEntry('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Remove</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addCustomerEntry(e) {
+      e.preventDefault();
+      const name = (document.getElementById('cust-name').value || '').trim();
+      const phone = (document.getElementById('cust-phone').value || '').trim();
+      if (!name) return;
+      appState.customers.unshift({ id: 'CUST-' + Date.now(), name, phone });
+      saveState();
+      render();
+      showToast('Customer added!', 'success');
+    }
+
+    function deleteCustomerEntry(id) {
+      appState.customers = (appState.customers || []).filter(c => String(c.id) !== String(id));
+      saveState();
+      render();
+    }
+
+    function renderUtangView() {
+      const list = appState.suppliers || [];
+      const totalUtang = list.reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Utang Ledger</h2>
+              <p class="text-xs text-slate-500">Total unpaid balance: <strong class="text-rose-600">${formatPeso(totalUtang)}</strong></p>
+            </div>
+          </div>
+          <form onsubmit="addUtangEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" id="utang-name" required placeholder="Borrower name" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" id="utang-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="text" id="utang-note" placeholder="Date / Note" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Record Utang</button>
+          </form>
+          <div class="divide-y divide-slate-100 text-sm">
+            ${list.length === 0 ? `
+              <p class="py-6 text-center text-xs text-slate-400">No utang records yet.</p>
+            ` : list.map(u => `
+              <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-800">${escapeHtml(u.name)}</p>
+                  <p class="text-xs text-slate-500">${escapeHtml(u.note || u.date || '')}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="font-extrabold text-rose-600">${formatPeso(u.amount)}</span>
+                  <button onclick="settleUtangEntry('${escapeHtml(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold">Paid / Clear</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addUtangEntry(e) {
+      e.preventDefault();
+      const name = (document.getElementById('utang-name').value || '').trim();
+      const amount = Math.max(0, Number(document.getElementById('utang-amount').value) || 0);
+      const note = (document.getElementById('utang-note').value || '').trim();
+      if (!name || amount <= 0) return;
+      appState.suppliers.unshift({
+        id: 'UTG-' + Date.now(),
+        name,
+        amount,
+        note,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      render();
+      showToast('Utang recorded!', 'success');
+    }
+
+    function settleUtangEntry(id) {
+      appState.suppliers = (appState.suppliers || []).filter(u => String(u.id) !== String(id));
+      saveState();
+      render();
+      showToast('Utang settled!', 'success');
+    }
+
+    function renderExpensesView() {
+      const expenses = appState.expenses || [];
+      const totalExp = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">Expenses</h2>
+            <p class="text-xs text-slate-500">Total expenses: <strong class="text-rose-600">${formatPeso(totalExp)}</strong></p>
+          </div>
+          <form onsubmit="addExpenseEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="exp-title" required placeholder="Expense description" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" id="exp-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Expense</button>
+          </form>
+          <div class="divide-y divide-slate-100 text-sm">
+            ${expenses.length === 0 ? `
+              <p class="py-6 text-center text-xs text-slate-400">No expenses logged yet.</p>
+            ` : expenses.map(exp => `
+              <div class="py-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-800">${escapeHtml(exp.title)}</p>
+                  <p class="text-xs text-slate-400">${escapeHtml(exp.date || '')}</p>
+                </div>
+                <div class="flex items-center gap-3">
+                  <span class="font-extrabold text-rose-600">${formatPeso(exp.amount)}</span>
+                  <button onclick="deleteExpenseEntry('${escapeHtml(exp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addExpenseEntry(e) {
+      e.preventDefault();
+      const title = (document.getElementById('exp-title').value || '').trim();
+      const amount = Math.max(0, Number(document.getElementById('exp-amount').value) || 0);
+      if (!title || amount <= 0) return;
+      appState.expenses.unshift({
+        id: 'EXP-' + Date.now(),
+        title,
+        amount,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      render();
+      showToast('Expense added!', 'success');
+    }
+
+    function deleteExpenseEntry(id) {
+      appState.expenses = (appState.expenses || []).filter(e => String(e.id) !== String(id));
+      saveState();
+      render();
+    }
+
+    function renderGcashView() {
+      const logs = appState.gcashLogs || [];
+      const totalAmount = logs.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
+      const totalFee = logs.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      return `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total GCash Volume</p>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalAmount)}</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+              <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Service Fee</p>
+              <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalFee)}</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">GCash Transactions</h2>
+            <form onsubmit="addGcashEntry(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <input type="text" id="gcash-desc" required placeholder="Type / Reference (e.g. Cash In)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input type="number" id="gcash-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input type="number" id="gcash-fee" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Log</button>
+            </form>
+            <div class="divide-y divide-slate-100 text-sm">
+              ${logs.length === 0 ? `
+                <p class="py-6 text-center text-xs text-slate-400">No GCash transactions yet.</p>
+              ` : logs.map(g => `
+                <div class="py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-bold text-slate-800">${escapeHtml(g.desc)}</p>
+                    <p class="text-xs text-slate-400">${escapeHtml(g.date || '')}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="font-extrabold text-slate-900">${formatPeso(g.amount)}</p>
+                    <p class="text-xs font-semibold text-emerald-600">Fee: ${formatPeso(g.fee || 0)}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function addGcashEntry(e) {
+      e.preventDefault();
+      const desc = (document.getElementById('gcash-desc').value || '').trim();
+      const amount = Math.max(0, Number(document.getElementById('gcash-amount').value) || 0);
+      const fee = Math.max(0, Number(document.getElementById('gcash-fee').value) || 0);
+      if (!desc || amount <= 0) return;
+      appState.gcashLogs.unshift({
+        id: 'GCS-' + Date.now(),
+        desc,
+        amount,
+        fee,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      render();
+      showToast('GCash log added!', 'success');
+    }
+
+    function renderReloadView() {
+      const logs = appState.reloadLogs || [];
+      const totalReload = logs.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+          <div>
+            <h2 class="font-bold text-slate-800 text-base sm:text-lg">E-Load / Reload Logs</h2>
+            <p class="text-xs text-slate-500">Total reload amount: <strong>${formatPeso(totalReload)}</strong></p>
+          </div>
+          <form onsubmit="addReloadEntry(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input type="text" id="reload-number" required placeholder="Mobile number / Network" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input type="number" id="reload-amount" required step="0.01" min="0.01" placeholder="Amount (₱)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white font-semibold text-sm">+ Add Reload</button>
+          </form>
+          <div class="divide-y divide-slate-100 text-sm">
+            ${logs.length === 0 ? `
+              <p class="py-6 text-center text-xs text-slate-400">No reload logs yet.</p>
+            ` : logs.map(r => `
+              <div class="py-3 flex items-center justify-between gap-2">
+                <div>
+                  <p class="font-bold text-slate-800">${escapeHtml(r.number)}</p>
+                  <p class="text-xs text-slate-400">${escapeHtml(r.date || '')}</p>
+                </div>
+                <span class="font-extrabold text-[#1976D2]">${formatPeso(r.amount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function addReloadEntry(e) {
+      e.preventDefault();
+      const number = (document.getElementById('reload-number').value || '').trim();
+      const amount = Math.max(0, Number(document.getElementById('reload-amount').value) || 0);
+      if (!number || amount <= 0) return;
+      appState.reloadLogs.unshift({
+        id: 'RLD-' + Date.now(),
+        number,
+        amount,
+        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
+      });
+      saveState();
+      render();
+      showToast('Reload logged!', 'success');
+    }
+
+    function renderReportsView() {
+      const activeSales = (appState.sales || []).filter(s => !s.voided);
+      const totalSales = activeSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const totalExpenses = (appState.expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const totalGcashFees = (appState.gcashLogs || []).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time Active Sales</p>
+            <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalSales)}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time GCash Fees</p>
+            <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalGcashFees)}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">All-Time Expenses</p>
+            <p class="text-2xl font-extrabold text-rose-600 mt-1">${formatPeso(totalExpenses)}</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Unpaid Utang</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1">${formatPeso(totalUtang)}</p>
+          </div>
+        </div>
+      `;
+    }
+
     function ensureCategoryOption(categoryName) {
       const select = document.getElementById('prod-category');
       if (!select || !categoryName) return;
@@ -1400,518 +1746,106 @@
 
     function renderProductsTableView(isInventoryMode = false) {
       const products = appState.products || [];
+      const totalStockValue = products.reduce((sum, p) => {
+        const stock = Number(p.stock) || 0;
+        const price = Number(p.price) || 0;
+        return sum + (stock * price);
+      }, 0);
+      const totalExpectedProfit = products.reduce((sum, p) => {
+        const stock = Number(p.stock) || 0;
+        const cost = Number(p.cost) || 0;
+        const price = Number(p.price) || 0;
+        return sum + ((price - cost) * stock);
+      }, 0);
+
       return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">${isInventoryMode ? 'Inventory & Stock Levels' : 'Product Catalog'}</h2>
-              <p class="text-xs text-slate-500">Total items: <strong>${products.length}</strong></p>
+        <div class="space-y-4">
+          ${isInventoryMode ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Inventory Price (Stock Value)</p>
+                  <p class="text-2xl sm:text-3xl font-extrabold text-[#1976D2] mt-1">${formatPeso(totalStockValue)}</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-[#1976D2] flex items-center justify-center shrink-0">
+                  <i data-lucide="layers" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Expected Profit (Tutubuin)</p>
+                  <p class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">${formatPeso(totalExpectedProfit)}</p>
+                </div>
+                <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+              </div>
             </div>
-            <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">
-              + Add Product
-            </button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Product</th>
-                  <th class="py-3 px-4">Category</th>
-                  <th class="py-3 px-4 text-right">Price</th>
-                  <th class="py-3 px-4 text-center">Stock</th>
-                  <th class="py-3 px-4 text-center">Low Alert</th>
-                  <th class="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${products.length === 0 ? `
-                  <tr><td colspan="6" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
-                ` : products.map(p => {
-                  const stock = Number(p.stock) || 0;
-                  const lowLimit = getProductLowStockLimit(p);
-                  const isLow = stock <= lowLimit;
-                  return `
-                    <tr class="hover:bg-slate-50/80">
-                      <td class="py-3 px-4">
-                        <div class="flex items-center gap-3">
-                          <img
-                            src="${escapeHtml(getProductImageUrl(p))}"
-                            alt="${escapeHtml(p.name)}"
-                            onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=Item';"
-                            class="w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
-                          />
-                          <div>
-                            <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
-                            ${p.sku ? `<p class="text-[11px] text-slate-400 font-mono">${escapeHtml(p.sku)}</p>` : ''}
+          ` : ''}
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="font-bold text-slate-800 text-base sm:text-lg">${isInventoryMode ? 'Inventory & Stock Levels' : 'Product Catalog'}</h2>
+                <p class="text-xs text-slate-500">Total items: <strong>${products.length}</strong></p>
+              </div>
+              <button onclick="openProductModal()" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">
+                + Add Product
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Product</th>
+                    <th class="py-3 px-4">Category</th>
+                    <th class="py-3 px-4 text-right">Price</th>
+                    <th class="py-3 px-4 text-center">Stock</th>
+                    <th class="py-3 px-4 text-center">Low Alert</th>
+                    <th class="py-3 px-4 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${products.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
+                  ` : products.map(p => {
+                    const stock = Number(p.stock) || 0;
+                    const lowLimit = getProductLowStockLimit(p);
+                    const isLow = stock <= lowLimit;
+                    return `
+                      <tr class="hover:bg-slate-50/80">
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-3">
+                            <img
+                              src="${escapeHtml(getProductImageUrl(p))}"
+                              alt="${escapeHtml(p.name)}"
+                              onerror="this.onerror=null;this.src='https://placehold.co/120x120/e2e8f0/334155?text=Item';"
+                              class="w-10 h-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
+                            />
+                            <div>
+                              <p class="font-bold text-slate-800">${escapeHtml(p.name)}</p>
+                              ${p.sku ? `<p class="text-[11px] text-slate-400 font-mono">${escapeHtml(p.sku)}</p>` : ''}
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
-                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
-                      <td class="py-3 px-4 text-center">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-                          ${stock}
-                        </span>
-                      </td>
-                      <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${lowLimit}</td>
-                      <td class="py-3 px-4 text-center">
-                        <div class="inline-flex items-center gap-1.5">
-                          <button onclick="openProductModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Edit</button>
-                          <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                        </div>
-                      </td>
-                    </tr>
-                  `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderSalesView() {
-      const sales = appState.sales || [];
-      const total = sales.filter(s => !s.voided).reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Sales History</h2>
-              <p class="text-xs text-slate-500">Total active sales: <strong class="text-slate-800">${formatPeso(total)}</strong></p>
-            </div>
-            <button onclick="navigateTo('pos')" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ New Sale</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Receipt #</th>
-                  <th class="py-3 px-4">Date</th>
-                  <th class="py-3 px-4">Method</th>
-                  <th class="py-3 px-4 text-right">Total</th>
-                  <th class="py-3 px-4 text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${sales.length === 0 ? `
-                  <tr><td colspan="5" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
-                ` : sales.map(s => {
-                  const isVoided = Boolean(s.voided);
-                  return `
-                  <tr class="${isVoided ? 'bg-rose-50/40 text-slate-400' : 'hover:bg-slate-50/80'}">
-                    <td class="py-3 px-4 font-mono font-semibold ${isVoided ? 'line-through text-rose-500' : 'text-slate-800'}">
-                      ${escapeHtml(s.id)}
-                      ${isVoided ? '<span class="ml-1.5 text-[10px] font-sans font-bold uppercase no-underline px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Voided</span>' : ''}
-                    </td>
-                    <td class="py-3 px-4 text-xs ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.date || '')}</td>
-                    <td class="py-3 px-4 text-xs ${isVoided ? 'line-through' : 'text-slate-600'}">${escapeHtml(s.method || 'Cash')}</td>
-                    <td class="py-3 px-4 text-right font-extrabold ${isVoided ? 'line-through' : 'text-slate-900'}">${formatPeso(s.total)}</td>
-                    <td class="py-3 px-4 text-center whitespace-nowrap">
-                      <div class="inline-flex items-center gap-1.5">
-                        <button onclick="viewSaleReceipt('${escapeHtml(s.id)}')" class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">View</button>
-                        ${!isVoided ? `<button onclick="voidSaleTransaction('${escapeHtml(s.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Void</button>` : ''}
-                      </div>
-                    </td>
-                  </tr>
-                `;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderCustomersView() {
-      const customers = appState.customers || [];
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customers</h2>
-              <p class="text-xs text-slate-500">Total customers: <strong>${customers.length}</strong></p>
-            </div>
-            <form onsubmit="addCustomerInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="new-cust-name" required placeholder="Customer name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="text" id="new-cust-phone" placeholder="Phone / Notes" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add</button>
-            </form>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Name</th>
-                  <th class="py-3 px-4">Phone / Notes</th>
-                  <th class="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${customers.length === 0 ? `
-                  <tr><td colspan="3" class="py-8 text-center text-slate-400">No customers added yet.</td></tr>
-                ` : customers.map(c => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(c.name)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(c.phone || '-')}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="deleteCustomer('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function addCustomerInline(e) {
-      e.preventDefault();
-      const name = document.getElementById('new-cust-name').value.trim();
-      const phone = document.getElementById('new-cust-phone').value.trim();
-      if (!name) return;
-      appState.customers.unshift({ id: 'CUST-' + Date.now(), name, phone });
-      saveState();
-      showToast('Customer added!', 'success');
-      render();
-    }
-
-    function deleteCustomer(id) {
-      appState.customers = (appState.customers || []).filter(c => String(c.id) !== String(id));
-      saveState();
-      showToast('Customer removed.', 'info');
-      render();
-    }
-
-    function renderUtangView() {
-      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Customer Utang (Credit)</h2>
-              <p class="text-xs text-slate-500">Total uncollected utang: <strong class="text-rose-600">${formatPeso(totalUtang)}</strong></p>
-            </div>
-            <form onsubmit="addUtangInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="new-utang-name" required placeholder="Borrower name" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-utang-amount" required step="0.01" min="1" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="text" id="new-utang-note" placeholder="Note / Items" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Utang</button>
-            </form>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Borrower</th>
-                  <th class="py-3 px-4">Note / Date</th>
-                  <th class="py-3 px-4 text-right">Utang Amount</th>
-                  <th class="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${(appState.suppliers || []).length === 0 ? `
-                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No utang records yet. Add one above to get started.</td></tr>
-                ` : (appState.suppliers || []).map(u => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(u.name)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(u.note || '-')} <span class="text-slate-400">(${escapeHtml(u.date || '')})</span></td>
-                    <td class="py-3 px-4 text-right font-extrabold text-rose-600">${formatPeso(u.amount)}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="settleUtang('${escapeHtml(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold">Paid</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function addUtangInline(e) {
-      e.preventDefault();
-      const name = document.getElementById('new-utang-name').value.trim();
-      const amount = Number(document.getElementById('new-utang-amount').value) || 0;
-      const note = document.getElementById('new-utang-note').value.trim() || 'Utang';
-      if (!name || amount <= 0) return;
-      appState.suppliers.unshift({
-        id: 'U-' + Date.now(),
-        name,
-        amount,
-        note,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      showToast(`Added utang for ${name}!`, 'success');
-      render();
-    }
-
-    function settleUtang(utangId) {
-      appState.suppliers = (appState.suppliers || []).filter(u => String(u.id) !== String(utangId));
-      saveState();
-      showToast('Utang marked as paid!', 'success');
-      render();
-    }
-
-    function renderExpensesView() {
-      const expenses = appState.expenses || [];
-      const totalExp = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Store Expenses</h2>
-              <p class="text-xs text-slate-500">Total expenses: <strong class="text-rose-600">${formatPeso(totalExp)}</strong></p>
-            </div>
-            <form onsubmit="addExpenseInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="new-exp-title" required placeholder="Expense description" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-exp-amount" required step="0.01" min="0.01" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Expense</button>
-            </form>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Description</th>
-                  <th class="py-3 px-4">Date</th>
-                  <th class="py-3 px-4 text-right">Amount</th>
-                  <th class="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${expenses.length === 0 ? `
-                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No expenses recorded yet.</td></tr>
-                ` : expenses.map(exp => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(exp.title)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(exp.date || '')}</td>
-                    <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(exp.amount)}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="deleteExpense('${escapeHtml(exp.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function addExpenseInline(e) {
-      e.preventDefault();
-      const title = document.getElementById('new-exp-title').value.trim();
-      const amount = Number(document.getElementById('new-exp-amount').value) || 0;
-      if (!title || amount <= 0) return;
-      appState.expenses.unshift({
-        id: 'EXP-' + Date.now(),
-        title,
-        amount,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      showToast('Expense added!', 'success');
-      render();
-    }
-
-    function deleteExpense(id) {
-      appState.expenses = (appState.expenses || []).filter(e => String(e.id) !== String(id));
-      saveState();
-      showToast('Expense deleted.', 'info');
-      render();
-    }
-
-    function renderGcashView() {
-      const logs = appState.gcashLogs || [];
-      const totalAmount = logs.reduce((sum, g) => sum + (Number(g.amount) || 0), 0);
-      const totalFee = logs.reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">GCash Transactions</h2>
-              <p class="text-xs text-slate-500">Total volume: <strong class="text-slate-800">${formatPeso(totalAmount)}</strong> • Total service fee: <strong class="text-emerald-600">${formatPeso(totalFee)}</strong></p>
-            </div>
-            <form onsubmit="addGcashInline(event)" class="flex flex-wrap gap-2">
-              <select id="new-gcash-type" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
-                <option value="Cash-In">Cash-In</option>
-                <option value="Cash-Out">Cash-Out</option>
-              </select>
-              <input type="text" id="new-gcash-ref" placeholder="Ref / Mobile" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-gcash-amount" required step="0.01" min="1" placeholder="Amount ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-gcash-fee" step="0.01" min="0" placeholder="Fee ₱" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Log</button>
-            </form>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Type</th>
-                  <th class="py-3 px-4">Reference</th>
-                  <th class="py-3 px-4 text-right">Amount</th>
-                  <th class="py-3 px-4 text-right">Fee</th>
-                  <th class="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${logs.length === 0 ? `
-                  <tr><td colspan="5" class="py-8 text-center text-slate-400">No GCash transactions logged yet.</td></tr>
-                ` : logs.map(g => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(g.type)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(g.ref || '-')}</td>
-                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
-                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatPeso(g.fee || 0)}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="deleteGcash('${escapeHtml(g.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function addGcashInline(e) {
-      e.preventDefault();
-      const type = document.getElementById('new-gcash-type').value;
-      const ref = document.getElementById('new-gcash-ref').value.trim();
-      const amount = Number(document.getElementById('new-gcash-amount').value) || 0;
-      const fee = Number(document.getElementById('new-gcash-fee').value) || 0;
-      if (amount <= 0) return;
-      appState.gcashLogs.unshift({
-        id: 'GC-' + Date.now(),
-        type,
-        ref,
-        amount,
-        fee,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      showToast('GCash transaction logged!', 'success');
-      render();
-    }
-
-    function deleteGcash(id) {
-      appState.gcashLogs = (appState.gcashLogs || []).filter(g => String(g.id) !== String(id));
-      saveState();
-      showToast('GCash log deleted.', 'info');
-      render();
-    }
-
-    function renderReloadView() {
-      const logs = appState.reloadLogs || [];
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">E-Load / Reload Logs</h2>
-              <p class="text-xs text-slate-500">Track prepaid load transactions and earnings.</p>
-            </div>
-            <form onsubmit="addReloadInline(event)" class="flex flex-wrap gap-2">
-              <input type="text" id="new-reload-num" required placeholder="Mobile number" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-reload-amount" required step="0.01" min="1" placeholder="Load ₱" class="w-28 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <input type="number" id="new-reload-fee" step="0.01" min="0" placeholder="Fee ₱" class="w-24 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-              <button type="submit" class="bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-xl">+ Add Load</button>
-            </form>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                  <th class="py-3 px-4">Mobile Number</th>
-                  <th class="py-3 px-4 text-right">Load Amount</th>
-                  <th class="py-3 px-4 text-right">Fee</th>
-                  <th class="py-3 px-4 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
-                ${logs.length === 0 ? `
-                  <tr><td colspan="4" class="py-8 text-center text-slate-400">No reload logs yet.</td></tr>
-                ` : logs.map(r => `
-                  <tr class="hover:bg-slate-50/80">
-                    <td class="py-3 px-4 font-mono font-bold text-slate-800">${escapeHtml(r.number)}</td>
-                    <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(r.amount)}</td>
-                    <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatPeso(r.fee || 0)}</td>
-                    <td class="py-3 px-4 text-center">
-                      <button onclick="deleteReload('${escapeHtml(r.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function addReloadInline(e) {
-      e.preventDefault();
-      const number = document.getElementById('new-reload-num').value.trim();
-      const amount = Number(document.getElementById('new-reload-amount').value) || 0;
-      const fee = Number(document.getElementById('new-reload-fee').value) || 0;
-      if (!number || amount <= 0) return;
-      appState.reloadLogs.unshift({
-        id: 'RL-' + Date.now(),
-        number,
-        amount,
-        fee,
-        date: appState.dashboardDate || new Date().toISOString().slice(0, 10)
-      });
-      saveState();
-      showToast('Reload logged!', 'success');
-      render();
-    }
-
-    function deleteReload(id) {
-      appState.reloadLogs = (appState.reloadLogs || []).filter(r => String(r.id) !== String(id));
-      saveState();
-      showToast('Reload log deleted.', 'info');
-      render();
-    }
-
-    function renderReportsView() {
-      const dateVal = appState.dashboardDate || new Date().toISOString().slice(0, 10);
-      const metrics = getMetricsForDate(dateVal);
-      const totalUtang = (appState.suppliers || []).reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
-
-      return `
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
-            <div>
-              <h2 class="font-bold text-slate-800 text-base sm:text-lg">Summary Report (${escapeHtml(dateVal)})</h2>
-              <p class="text-xs text-slate-500">Financial snapshot based on recorded transactions.</p>
-            </div>
-            <input
-              type="date"
-              value="${escapeHtml(dateVal)}"
-              onchange="onDashboardDateChange(this.value)"
-              class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-medium"
-            />
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-            <div class="p-4 rounded-xl bg-blue-50 border border-blue-100">
-              <p class="text-xs font-semibold text-blue-700">Daily Sales</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.totalSales)}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-lime-50 border border-lime-200">
-              <p class="text-xs font-semibold text-lime-800">Gross Profit</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.grossProfit)}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
-              <p class="text-xs font-semibold text-emerald-800">Net Income</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(metrics.netIncome)}</p>
-            </div>
-            <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
-              <p class="text-xs font-semibold text-rose-700">Uncollected Utang</p>
-              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(totalUtang)}</p>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.category || '-')}</td>
+                        <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
+                        <td class="py-3 px-4 text-center">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                            ${stock}
+                          </span>
+                        </td>
+                        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${lowLimit}</td>
+                        <td class="py-3 px-4 text-center">
+                          <div class="inline-flex items-center gap-1.5">
+                            <button onclick="openProductModal('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-semibold">Edit</button>
+                            <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -2116,6 +2050,10 @@
         lucide.createIcons();
       }
     }
+
+    window.addEventListener('beforeunload', () => {
+      saveState();
+    });
 
     document.addEventListener('DOMContentLoaded', () => {
       render();
