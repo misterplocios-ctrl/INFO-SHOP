@@ -204,6 +204,72 @@
     // =========================================================================
     const STORAGE_KEY = 'saripos_state_v1';
 
+    function recoverTransactionsFromStorage() {
+      try {
+        const recovered = {
+          sales: [],
+          gcashTransactions: [],
+          reloadTransactions: [],
+          utang: [],
+          expenses: [],
+          customers: [],
+          products: []
+        };
+        let foundAny = false;
+
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key || key === STORAGE_KEY) continue;
+          const raw = localStorage.getItem(key);
+          if (!raw || raw.length < 2) continue;
+
+          let parsed = null;
+          try {
+            parsed = JSON.parse(raw);
+          } catch (_) {
+            continue;
+          }
+
+          const candidate = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+          if (!candidate || typeof candidate !== 'object') continue;
+
+          if (Array.isArray(candidate.sales) && candidate.sales.length) {
+            recovered.sales.push(...candidate.sales);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.gcashTransactions) && candidate.gcashTransactions.length) {
+            recovered.gcashTransactions.push(...candidate.gcashTransactions);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.reloadTransactions) && candidate.reloadTransactions.length) {
+            recovered.reloadTransactions.push(...candidate.reloadTransactions);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.utang) && candidate.utang.length) {
+            recovered.utang.push(...candidate.utang);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.expenses) && candidate.expenses.length) {
+            recovered.expenses.push(...candidate.expenses);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.customers) && candidate.customers.length) {
+            recovered.customers.push(...candidate.customers);
+            foundAny = true;
+          }
+          if (Array.isArray(candidate.products) && candidate.products.length) {
+            recovered.products.push(...candidate.products);
+            foundAny = true;
+          }
+        }
+
+        return foundAny ? recovered : null;
+      } catch (err) {
+        console.error('Recovery scan failed:', err);
+        return null;
+      }
+    }
+
     const DEFAULT_STATE = {
       activeView: 'dashboard',
       branding: {
@@ -218,50 +284,11 @@
       posCategory: 'All',
       posCartBanner: null,
       sales: [],
-      customers: [
-        { id: 'CUS-1', name: 'Aling Nena', phone: '0917-123-4567', notes: 'Regular morning customer' },
-        { id: 'CUS-2', name: 'Mang Jun', phone: '0918-987-6543', notes: 'Buys rice & beverages' }
-      ],
-      utang: [
-        {
-          id: 'UTG-1',
-          customerName: 'Aling Nena',
-          amount: 145,
-          note: 'Rice & softdrinks',
-          date: new Date().toLocaleDateString()
-        }
-      ],
-      expenses: [
-        {
-          id: 'EXP-1',
-          title: 'Electricity Bill Share',
-          category: 'Utilities',
-          amount: 350,
-          date: new Date().toLocaleDateString()
-        }
-      ],
-      gcashTransactions: [
-        {
-          id: 'GC-1',
-          type: 'Cash In',
-          customerName: 'Marco Santos',
-          reference: 'GC-88412',
-          amount: 1000,
-          fee: 15,
-          date: new Date().toLocaleDateString()
-        }
-      ],
-      reloadTransactions: [
-        {
-          id: 'RLD-1',
-          mobile: '0917-555-0199',
-          network: 'Globe',
-          promo: 'Go50',
-          amount: 50,
-          fee: 5,
-          date: new Date().toLocaleDateString()
-        }
-      ]
+      customers: [],
+      utang: [],
+      expenses: [],
+      gcashTransactions: [],
+      reloadTransactions: []
     };
 
     let appState = null;
@@ -276,20 +303,35 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return cloneState(DEFAULT_STATE);
+        if (!raw) {
+          const recovered = recoverTransactionsFromStorage();
+          if (recovered) {
+            return {
+              ...cloneState(DEFAULT_STATE),
+              sales: recovered.sales.length ? recovered.sales : [],
+              gcashTransactions: recovered.gcashTransactions.length ? recovered.gcashTransactions : [],
+              reloadTransactions: recovered.reloadTransactions.length ? recovered.reloadTransactions : [],
+              utang: recovered.utang.length ? recovered.utang : [],
+              expenses: recovered.expenses.length ? recovered.expenses : [],
+              customers: recovered.customers.length ? recovered.customers : [],
+              products: recovered.products.length ? recovered.products : []
+            };
+          }
+          return cloneState(DEFAULT_STATE);
+        }
         const parsed = JSON.parse(raw);
         return {
           ...cloneState(DEFAULT_STATE),
           ...parsed,
           branding: { ...cloneState(DEFAULT_STATE.branding), ...(parsed.branding || {}) },
-          products: Array.isArray(parsed.products) ? parsed.products : cloneState(DEFAULT_STATE.products),
+          products: Array.isArray(parsed.products) ? parsed.products : [],
           cart: Array.isArray(parsed.cart) ? parsed.cart : [],
           sales: Array.isArray(parsed.sales) ? parsed.sales : [],
-          customers: Array.isArray(parsed.customers) ? parsed.customers : cloneState(DEFAULT_STATE.customers),
-          utang: Array.isArray(parsed.utang) ? parsed.utang : cloneState(DEFAULT_STATE.utang),
-          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : cloneState(DEFAULT_STATE.expenses),
-          gcashTransactions: Array.isArray(parsed.gcashTransactions) ? parsed.gcashTransactions : cloneState(DEFAULT_STATE.gcashTransactions),
-          reloadTransactions: Array.isArray(parsed.reloadTransactions) ? parsed.reloadTransactions : cloneState(DEFAULT_STATE.reloadTransactions)
+          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          utang: Array.isArray(parsed.utang) ? parsed.utang : [],
+          expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+          gcashTransactions: Array.isArray(parsed.gcashTransactions) ? parsed.gcashTransactions : [],
+          reloadTransactions: Array.isArray(parsed.reloadTransactions) ? parsed.reloadTransactions : []
         };
       } catch (err) {
         console.error('Failed to load state:', err);
