@@ -679,7 +679,7 @@
       { id: 'sales', label: 'Sales', icon: 'circle-dollar-sign', activeBg: 'bg-[#1976D2] text-white' },
       { id: 'drawer', label: 'Cash Drawer', icon: 'briefcase', activeBg: 'bg-[#1976D2] text-white' },
       { id: 'customers', label: 'Customers', icon: 'users', activeBg: 'bg-[#1976D2] text-white' },
-      { id: 'suppliers', label: 'Suppliers', icon: 'contact', activeBg: 'bg-[#1976D2] text-white' },
+      { id: 'suppliers', label: 'Utang', icon: 'file-text', activeBg: 'bg-[#1976D2] text-white' },
       { id: 'inventory', label: 'Inventory', icon: 'boxes', activeBg: 'bg-[#6875F5] text-white' },
       { id: 'collections', label: 'Collections', icon: 'network', activeBg: 'bg-[#1976D2] text-white' },
       { id: 'expenses', label: 'Expenses', icon: 'wallet', activeBg: 'bg-[#1976D2] text-white' },
@@ -742,7 +742,7 @@
           main.innerHTML = renderCustomersView();
           break;
         case 'suppliers':
-          main.innerHTML = renderSuppliersView();
+          main.innerHTML = renderUtangView();
           break;
         case 'inventory':
           main.innerHTML = renderInventoryView();
