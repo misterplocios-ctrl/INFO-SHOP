@@ -576,7 +576,17 @@
     }
 
     function getLowStockProducts() {
-      return (appState.products || []).filter(p => (Number(p.stock) || 0) <= (Number(p.lowStock) ?? 5));
+      return (appState.products || []).filter(p => {
+        const stock = Number(p.stock) || 0;
+        const rawLow = Number(p.lowStock);
+        const low = Number.isFinite(rawLow) ? rawLow : 5;
+        return stock <= low;
+      });
+    }
+
+    function getLowStockThreshold(prod) {
+      const rawLow = Number(prod && prod.lowStock);
+      return Number.isFinite(rawLow) ? rawLow : 5;
     }
 
     function updateStockAlertsUI() {
@@ -661,7 +671,14 @@
     }
 
     function addCustomCategoryPrompt() {
-      const name = prompt('Enter new category name:');
+      let name = '';
+      try {
+        name = window.prompt('Enter new category name:') || '';
+      } catch (err) {
+        console.warn('Prompt unavailable in this environment:', err);
+        showToast('Unable to open input dialog in this preview mode.', 'info');
+        return;
+      }
       if (!name || !name.trim()) return;
       const clean = name.trim();
       ensureCategoryOption(clean);
@@ -739,7 +756,8 @@
       const costVal = Math.max(0, Number(document.getElementById('prod-cost').value) || 0);
       const priceVal = Math.max(0, Number(document.getElementById('prod-price').value) || 0);
       const stockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-stock').value) || 0));
-      const lowStockVal = Math.max(0, Math.floor(Number(document.getElementById('prod-low-stock').value) ?? 5));
+      const rawLowInput = Number(document.getElementById('prod-low-stock').value);
+      const lowStockVal = Math.max(0, Math.floor(Number.isFinite(rawLowInput) ? rawLowInput : 5));
       const imgVal = document.getElementById('prod-image').value.trim();
 
       if (!nameVal) {
@@ -1329,25 +1347,36 @@
                   <div class="col-span-full py-10 text-center text-slate-400 text-sm">No matching products found.</div>
                 ` : filtered.map(p => {
                   const stock = Number(p.stock) || 0;
+                  const low = getLowStockThreshold(p);
                   const out = stock <= 0;
+                  const isLow = !out && stock <= low;
                   const inCartQty = cartQtyMap[p.id] || 0;
+                  const cardToneClass = out
+                    ? 'border-red-300 bg-red-50/80 opacity-80 cursor-not-allowed'
+                    : isLow
+                      ? 'border-amber-300 bg-amber-50/70 hover:border-amber-500 hover:shadow-sm active:scale-[0.99]'
+                      : 'border-slate-200 hover:border-[#1976D2] bg-white hover:shadow-sm active:scale-[0.99]';
                   return `
                     <button
                       type="button"
                       ${out ? 'disabled' : `onclick="addToCart('${escapeJsArg(p.id)}')"`}
-                      class="relative text-left p-3 rounded-2xl border ${out ? 'border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed' : 'border-slate-200 hover:border-[#1976D2] bg-white hover:shadow-sm active:scale-[0.99]'} transition flex flex-col justify-between"
+                      class="relative text-left p-3 rounded-2xl border ${cardToneClass} transition flex flex-col justify-between"
                     >
                       ${inCartQty > 0 ? `
                         <span class="absolute top-2 right-2 z-10 px-2.5 py-0.5 rounded-full bg-pink-600 text-white text-[11px] font-bold shadow-sm">${inCartQty} in cart</span>
+                      ` : out ? `
+                        <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold shadow-sm">Out of Stock</span>
+                      ` : isLow ? `
+                        <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 text-[10px] font-bold shadow-sm">Low Stock</span>
                       ` : ''}
                       <div>
-                        <div class="w-full h-24 rounded-xl mb-2.5 bg-slate-50 border border-slate-100 flex items-center justify-center p-1.5 overflow-hidden">
+                        <div class="w-full h-24 rounded-xl mb-2.5 bg-white border ${out ? 'border-red-200' : isLow ? 'border-amber-200' : 'border-slate-100'} flex items-center justify-center p-1.5 overflow-hidden">
                           <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=Item'" class="max-w-full max-h-full object-contain" />
                         </div>
-                        <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(p.sellingMethod || 'Per Piece')} • Stock: ${stock}</p>
+                        <p class="font-bold ${out ? 'text-red-900' : isLow ? 'text-amber-950' : 'text-slate-800'} text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
+                        <p class="text-[11px] ${out ? 'text-red-700 font-semibold' : isLow ? 'text-amber-800 font-semibold' : 'text-slate-400'} mt-0.5">${escapeHtml(p.sellingMethod || 'Per Piece')} • Stock: ${stock}</p>
                       </div>
-                      <p class="font-extrabold text-[#1976D2] text-sm mt-2">${formatPeso(p.price)}</p>
+                      <p class="font-extrabold ${out ? 'text-red-600' : isLow ? 'text-amber-700' : 'text-[#1976D2]'} text-sm mt-2">${formatPeso(p.price)}</p>
                     </button>
                   `;
                 }).join('')}
@@ -1477,17 +1506,28 @@
                     <tr><td colspan="7" class="py-8 text-center text-slate-400">No products yet. Click "+ Add Product" to create one.</td></tr>
                   ` : products.map(p => {
                     const stock = Number(p.stock) || 0;
-                    const low = Number(p.lowStock) ?? 5;
-                    const isLow = stock <= low;
+                    const low = getLowStockThreshold(p);
+                    const isOut = stock <= 0;
+                    const isLow = !isOut && stock <= low;
+                    const rowClass = isOut
+                      ? 'bg-red-50/80 hover:bg-red-100/70'
+                      : isLow
+                        ? 'bg-amber-50/70 hover:bg-amber-100/60'
+                        : 'hover:bg-slate-50';
+                    const stockBadgeClass = isOut
+                      ? 'bg-red-600 text-white'
+                      : isLow
+                        ? 'bg-amber-300 text-amber-950'
+                        : 'bg-emerald-100 text-emerald-700';
                     return `
-                      <tr class="hover:bg-slate-50">
+                      <tr class="${rowClass}">
                         <td class="py-3 px-4">
                           <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                            <div class="w-11 h-11 rounded-xl bg-white border ${isOut ? 'border-red-200' : isLow ? 'border-amber-200' : 'border-slate-200'} flex items-center justify-center p-1 shrink-0 overflow-hidden">
                               <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/80x80/e2e8f0/475569?text=Item'" class="max-w-full max-h-full object-contain" />
                             </div>
                             <div>
-                              <p class="font-bold text-slate-900">${escapeHtml(p.name)}</p>
+                              <p class="font-bold ${isOut ? 'text-red-900' : isLow ? 'text-amber-950' : 'text-slate-900'}">${escapeHtml(p.name)}</p>
                               <p class="text-xs text-slate-400">${escapeHtml(p.sku || 'No SKU')} • Cost: ${formatPeso(p.cost)}</p>
                             </div>
                           </div>
@@ -1496,7 +1536,7 @@
                         <td class="py-3 px-4 text-xs font-medium text-slate-700">${escapeHtml(p.sellingMethod || 'Per Piece')}</td>
                         <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(p.price)}</td>
                         <td class="py-3 px-4 text-center">
-                          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${stock}</span>
+                          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${stockBadgeClass}">${isOut ? '0 (Out)' : isLow ? `${stock} (Low)` : stock}</span>
                         </td>
                         <td class="py-3 px-4 text-center text-xs text-slate-500">${low}</td>
                         <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
@@ -1977,7 +2017,20 @@
     }
 
     function renderInventoryView() {
-      const products = appState.products || [];
+      const products = [...(appState.products || [])].sort((a, b) => {
+        const stockA = Number(a.stock) || 0;
+        const stockB = Number(b.stock) || 0;
+        const lowA = getLowStockThreshold(a);
+        const lowB = getLowStockThreshold(b);
+
+        // Priority rank: 0 = Out of Stock, 1 = Low Stock, 2 = Normal Stock
+        const rankA = stockA <= 0 ? 0 : (stockA <= lowA ? 1 : 2);
+        const rankB = stockB <= 0 ? 0 : (stockB <= lowB ? 1 : 2);
+
+        if (rankA !== rankB) return rankA - rankB;
+        if (stockA !== stockB) return stockA - stockB;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
       const totalPriceValue = products.reduce((sum, p) => sum + (Number(p.price) || 0) * (Number(p.stock) || 0), 0);
       const expectedProfit = products.reduce((sum, p) => sum + ((Number(p.price) || 0) - (Number(p.cost) || 0)) * (Number(p.stock) || 0), 0);
 
@@ -2240,15 +2293,41 @@
       };
 
       const fn = viewMap[appState.activeView] || renderDashboardView;
-      main.innerHTML = fn();
+      try {
+        main.innerHTML = fn();
+      } catch (err) {
+        console.error('View render error:', err);
+        main.innerHTML = `
+          <div class="bg-white p-6 rounded-2xl border border-rose-200 text-center space-y-3 max-w-md mx-auto mt-6">
+            <p class="font-bold text-rose-700 text-base">Display Error Recovered</p>
+            <p class="text-xs text-slate-600">${escapeHtml(err && err.message ? err.message : 'Something went wrong while rendering this view.')}</p>
+            <button onclick="navigateTo('dashboard')" class="px-4 py-2 rounded-xl bg-[#1976D2] text-white text-xs font-semibold">Back to Dashboard</button>
+          </div>
+        `;
+      }
     }
 
-    window.addEventListener('DOMContentLoaded', () => {
-      appState = loadState();
-      applyStoreBranding();
-      render();
-      startAutoSyncLoop();
-    });
+    function initApp() {
+      try {
+        if (!appState) {
+          appState = loadState();
+        }
+        applyStoreBranding();
+        render();
+        startAutoSyncLoop();
+      } catch (err) {
+        console.error('App initialization failed:', err);
+        appState = cloneState(DEFAULT_STATE);
+        applyStoreBranding();
+        render();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
 
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && appState && appState.autoSyncEnabled) {
@@ -2271,6 +2350,24 @@
         render();
         showToast('Synced changes from another tab.', 'info');
       }
+    });
+
+    window.addEventListener('error', (event) => {
+      console.error('Global runtime error:', event.error || event.message);
+      const main = document.getElementById('main-content');
+      if (main && !main.innerHTML.trim()) {
+        main.innerHTML = `
+          <div class="bg-white p-6 rounded-2xl border border-rose-200 text-center space-y-3 max-w-md mx-auto mt-6">
+            <p class="font-bold text-rose-700 text-base">App Error Caught</p>
+            <p class="text-xs text-slate-600">${escapeHtml(event.message || 'An unexpected error occurred.')}</p>
+            <button onclick="syncNow()" class="px-4 py-2 rounded-xl bg-[#1976D2] text-white text-xs font-semibold">Reload & Sync</button>
+          </div>
+        `;
+      }
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      console.error('Unhandled promise rejection:', event.reason);
     });
   </script>
 </body>
