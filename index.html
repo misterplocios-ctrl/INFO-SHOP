@@ -636,13 +636,9 @@
 
     function getTotalGcashFees() {
       const today = getLocalDateStamp();
-      const gcashToday = (appState.gcashTransactions || [])
+      return (appState.gcashTransactions || [])
         .filter(g => isSameLocalDay(g, today))
         .reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
-      const reloadToday = (appState.reloadTransactions || [])
-        .filter(r => isSameLocalDay(r, today))
-        .reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
-      return gcashToday + reloadToday;
     }
 
     function getTotalReloadFees() {
@@ -650,6 +646,10 @@
       return (appState.reloadTransactions || [])
         .filter(r => isSameLocalDay(r, today))
         .reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+    }
+
+    function getCombinedServiceFees() {
+      return getTotalGcashFees() + getTotalReloadFees();
     }
 
     function getTotalExpenses() {
@@ -664,7 +664,7 @@
     }
 
     function getNetCashflow() {
-      return getTotalSalesProfit() + getTotalGcashFees() + getTotalReloadFees() - getTotalExpenses();
+      return getTotalSalesProfit() + getCombinedServiceFees() - getTotalExpenses();
     }
 
     // =========================================================================
@@ -1064,7 +1064,7 @@
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-xs font-semibold text-slate-500 uppercase">GCash & E-Load Service Fee</p>
-              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(gcashFees)}</p>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(getCombinedServiceFees())}</p>
               <p class="text-xs text-slate-400 mt-1">Combined service fees today</p>
             </div>
 
@@ -2383,20 +2383,29 @@
 
     function renderReloadView() {
       const list = appState.reloadTransactions || [];
+      const totalReloadFees = getTotalReloadFees();
       return `
         <div class="space-y-5">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">E-Load</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Track mobile load and promo top-ups.</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">E-Load</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Track mobile load and promo top-ups.</p>
+            </div>
+            <div class="bg-violet-50 border border-violet-200 px-4 py-2.5 rounded-2xl">
+              <p class="text-[11px] font-semibold text-violet-800 uppercase">Today's Service Fee</p>
+              <p class="text-lg font-extrabold text-violet-700">${formatPeso(totalReloadFees)}</p>
+            </div>
           </div>
 
           <form onsubmit="addReloadInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
             <input id="rld-mobile" type="text" required placeholder="09XX-XXX-XXXX *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <select id="rld-network" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
               <option value="Globe">Globe</option>
+              <option value="TM">TM</option>
               <option value="Smart">Smart</option>
               <option value="TNT">TNT</option>
               <option value="DITO">DITO</option>
+              <option value="GOMO">GOMO</option>
             </select>
             <input id="rld-promo" type="text" placeholder="Promo / Load" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input id="rld-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
