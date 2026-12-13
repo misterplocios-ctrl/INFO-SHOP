@@ -244,6 +244,21 @@
     </div>
   </div>
 
+  <!-- Utang Details Modal -->
+  <div id="utang-details-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="utang-modal-customer" class="font-bold text-base text-slate-900">Customer Utang</h3>
+          <p id="utang-modal-subtitle" class="text-xs text-slate-500">Breakdown of open credit entries</p>
+        </div>
+        <button onclick="closeUtangDetailsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
+      </div>
+      <div id="utang-modal-body" class="p-5 text-sm space-y-3 max-h-[65vh] overflow-y-auto custom-scrollbar"></div>
+      <div id="utang-modal-footer" class="px-5 py-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2"></div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // STORAGE & DEFAULT STATE
@@ -2117,25 +2132,137 @@
       render();
     }
 
-    function settleUtang(id) {
-      const idx = appState.utang.findIndex(u => u.id === id);
-      if (idx === -1) return;
-      const entry = appState.utang[idx];
-      appState.utang.splice(idx, 1);
+    function settleUtangByCustomer(customerKey) {
+      const normalizedKey = String(customerKey || '').trim().toLowerCase();
+      if (!normalizedKey) return;
+      let totalSettled = 0;
+      let displayName = customerKey;
+      appState.utang = (appState.utang || []).filter(u => {
+        const key = String(u.customerName || '').trim().toLowerCase();
+        if (key === normalizedKey) {
+          totalSettled += Number(u.amount) || 0;
+          displayName = u.customerName || displayName;
+          return false;
+        }
+        return true;
+      });
       saveState();
-      showToast(`Settled ${formatPeso(entry.amount)} for ${entry.customerName}.`, 'success');
+      closeUtangDetailsModal();
+      showToast(`Settled ${formatPeso(totalSettled)} for ${displayName}.`, 'success');
       render();
+    }
+
+    function settleSingleUtangEntry(utangId, customerKey) {
+      const target = (appState.utang || []).find(u => u.id === utangId);
+      if (!target) return;
+      appState.utang = (appState.utang || []).filter(u => u.id !== utangId);
+      saveState();
+      showToast(`Settled ${formatPeso(target.amount)} entry.`, 'success');
+      render();
+      const remaining = (appState.utang || []).filter(
+        u => String(u.customerName || '').trim().toLowerCase() === String(customerKey || '').trim().toLowerCase()
+      );
+      if (remaining.length > 0) {
+        openUtangDetailsModal(customerKey);
+      } else {
+        closeUtangDetailsModal();
+      }
+    }
+
+    function openUtangDetailsModal(customerKey) {
+      const normalizedKey = String(customerKey || '').trim().toLowerCase();
+      const entries = (appState.utang || []).filter(
+        u => String(u.customerName || '').trim().toLowerCase() === normalizedKey
+      );
+      const modal = document.getElementById('utang-details-modal');
+      const titleEl = document.getElementById('utang-modal-customer');
+      const subEl = document.getElementById('utang-modal-subtitle');
+      const bodyEl = document.getElementById('utang-modal-body');
+      const footerEl = document.getElementById('utang-modal-footer');
+      if (!modal || !bodyEl || !footerEl) return;
+
+      if (entries.length === 0) {
+        closeUtangDetailsModal();
+        return;
+      }
+
+      const displayName = entries[0].customerName || 'Customer';
+      const totalAmount = entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+
+      if (titleEl) titleEl.textContent = displayName;
+      if (subEl) subEl.textContent = `${entries.length} utang entr${entries.length === 1 ? 'y' : 'ies'} • Total: ${formatPeso(totalAmount)}`;
+
+      bodyEl.innerHTML = `
+        <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+          ${entries.map(item => `
+            <div class="p-3 bg-white flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-semibold text-slate-800 text-xs sm:text-sm">${escapeHtml(item.note || 'Utang Entry')}</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.date || '-')}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="font-bold text-amber-700 text-xs sm:text-sm">${formatPeso(item.amount)}</span>
+                <button type="button" onclick="settleSingleUtangEntry('${escapeJsArg(item.id)}', '${escapeJsArg(normalizedKey)}')" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Bayad</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="flex items-center justify-between pt-2 px-1 font-extrabold text-slate-900">
+          <span>Total Balance</span>
+          <span class="text-amber-700 text-base">${formatPeso(totalAmount)}</span>
+        </div>
+      `;
+
+      footerEl.innerHTML = `
+        <button type="button" onclick="closeUtangDetailsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700">Close</button>
+        <button type="button" onclick="settleUtangByCustomer('${escapeJsArg(normalizedKey)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Settle All (${formatPeso(totalAmount)})</button>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeUtangDetailsModal() {
+      const modal = document.getElementById('utang-details-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
     }
 
     function renderUtangView() {
       const list = appState.utang || [];
       const totalUtang = getTotalUtang();
+
+      const groupedMap = {};
+      list.forEach(u => {
+        const rawName = (u.customerName || 'Unknown').trim() || 'Unknown';
+        const key = rawName.toLowerCase();
+        if (!groupedMap[key]) {
+          groupedMap[key] = {
+            key,
+            customerName: rawName,
+            latestDate: u.date || '',
+            notes: [],
+            totalAmount: 0,
+            count: 0
+          };
+        }
+        groupedMap[key].totalAmount += Number(u.amount) || 0;
+        groupedMap[key].count += 1;
+        if (u.note && String(u.note).trim()) {
+          groupedMap[key].notes.push(`${String(u.note).trim()} (${formatPeso(u.amount)})`);
+        } else {
+          groupedMap[key].notes.push(`${u.date || 'Entry'} (${formatPeso(u.amount)})`);
+        }
+      });
+      const groupedList = Object.values(groupedMap);
+
       return `
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Utang (Customer Credit)</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Record customer balances and mark them paid when settled.</p>
+              <p class="text-xs sm:text-sm text-slate-500">Click a customer row to view all utang details or mark them paid.</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl">
               <p class="text-[11px] font-semibold text-amber-800 uppercase">Total Utang</p>
@@ -2155,24 +2282,28 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Latest Date</th>
                     <th class="py-3 px-4">Customer</th>
-                    <th class="py-3 px-4">Note</th>
-                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4">Items / Breakdown</th>
+                    <th class="py-3 px-4 text-right">Total Utang</th>
                     <th class="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
-                  ${list.length === 0 ? `
+                  ${groupedList.length === 0 ? `
                     <tr><td colspan="5" class="py-8 text-center text-slate-400">No open utang entries.</td></tr>
-                  ` : list.map(u => `
-                    <tr class="hover:bg-slate-50">
-                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(u.date)}</td>
-                      <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(u.customerName)}</td>
-                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(u.note || '-')}</td>
-                      <td class="py-3 px-4 text-right font-extrabold text-amber-700">${formatPeso(u.amount)}</td>
-                      <td class="py-3 px-4 text-center">
-                        <button onclick="settleUtang('${escapeJsArg(u.id)}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Bayad / Settle</button>
+                  ` : groupedList.map(g => `
+                    <tr onclick="openUtangDetailsModal('${escapeJsArg(g.key)}')" class="hover:bg-slate-50 cursor-pointer">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.latestDate)}</td>
+                      <td class="py-3 px-4 font-bold text-slate-800">
+                        ${escapeHtml(g.customerName)}
+                        ${g.count > 1 ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">${g.count} entries</span>` : ''}
+                      </td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(g.notes.join(' • ') || '-')}</td>
+                      <td class="py-3 px-4 text-right font-extrabold text-amber-700">${formatPeso(g.totalAmount)}</td>
+                      <td class="py-3 px-4 text-center space-x-1 whitespace-nowrap">
+                        <button type="button" onclick="event.stopPropagation(); openUtangDetailsModal('${escapeJsArg(g.key)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">View</button>
+                        <button type="button" onclick="event.stopPropagation(); settleUtangByCustomer('${escapeJsArg(g.key)}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Bayad / Settle</button>
                       </td>
                     </tr>
                   `).join('')}
