@@ -1209,8 +1209,9 @@
     function getNetCashflow() {
       const productProfit = getTotalSalesProfit();
       const gcashFees = getTotalGcashFees();
+      const reloadFees = getTotalReloadFees();
       const expensesTotal = getTotalExpenses();
-      return productProfit + gcashFees - expensesTotal;
+      return productProfit + gcashFees + reloadFees - expensesTotal;
     }
 
     // =========================================================================
@@ -1219,6 +1220,7 @@
     function renderDashboardView() {
       const grossSales = getTotalSalesAmount();
       const gcashFees = getTotalGcashFees();
+      const reloadFees = getTotalReloadFees();
       const productProfit = getTotalSalesProfit();
       const netCashflow = getNetCashflow();
       const expensesTotal = getTotalExpenses();
@@ -1226,16 +1228,10 @@
       const recentSales = [...(appState.sales || [])].slice(0, 6);
 
       return `
-        <div class="space-y-6">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dashboard</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Overview of gross sales, GCash service fees, and net cashflow.</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="navigateTo('pos')" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm">+ New Sale</button>
-              <button onclick="openProductModal()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold">+ Product</button>
-            </div>
+        <div class="space-y-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dashboard</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Overview of today's store performance, fees, and cashflow.</p>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1253,7 +1249,7 @@
                 <svg class="w-4 h-4 text-[#1976D2]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
               </div>
               <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(gcashFees)}</p>
-              <p class="text-xs text-slate-400 mt-1">${(appState.gcashTransactions || []).length} GCash entries</p>
+              <p class="text-xs text-slate-400 mt-1">${getTodayList(appState.gcashTransactions).length} GCash entries</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <div class="flex items-center justify-between">
@@ -1261,7 +1257,7 @@
                 <svg class="w-4 h-4 ${netCashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               </div>
               <p class="text-2xl font-extrabold ${netCashflow >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netCashflow)}</p>
-              <p class="text-xs text-slate-400 mt-1">Profit: ${formatPeso(productProfit)} + GCash Fee: ${formatPeso(gcashFees)}${expensesTotal > 0 ? ` • Exp: -${formatPeso(expensesTotal)}` : ''}</p>
+              <p class="text-xs text-slate-400 mt-1">Profit: ${formatPeso(productProfit)} + GCash: ${formatPeso(gcashFees)} + E-Load: ${formatPeso(reloadFees)}${expensesTotal > 0 ? ` • Exp: -${formatPeso(expensesTotal)}` : ''}</p>
             </div>
           </div>
 
