@@ -1507,11 +1507,17 @@
       appState.sales.unshift(saleRecord);
 
       if (paymentMethod === 'Utang') {
+        const itemsSummary = saleRecord.items
+          .map(it => `${it.qty}× ${it.name}`)
+          .join(', ');
         appState.utang.unshift({
           id: 'UTG-' + Date.now().toString().slice(-6),
+          saleId: saleRecord.id,
+          receiptNo,
           customerName,
           amount: total,
-          note: `POS Sale (${receiptNo})`,
+          items: cloneState(saleRecord.items),
+          note: itemsSummary ? `${itemsSummary} (${receiptNo})` : `POS Sale (${receiptNo})`,
           date: new Date().toLocaleDateString()
         });
       }
@@ -2169,6 +2175,25 @@
       }
     }
 
+    function getUtangEntryItems(utangItem) {
+      if (!utangItem) return [];
+      if (Array.isArray(utangItem.items) && utangItem.items.length > 0) {
+        return utangItem.items;
+      }
+      if (utangItem.saleId) {
+        const linkedSale = (appState.sales || []).find(s => s.id === utangItem.saleId);
+        if (linkedSale && Array.isArray(linkedSale.items)) return linkedSale.items;
+      }
+      const match = String(utangItem.note || '').match(/\((OR-\d+)\)/i);
+      if (match && match[1]) {
+        const byReceipt = (appState.sales || []).find(
+          s => String(s.receiptNo || '').toUpperCase() === match[1].toUpperCase()
+        );
+        if (byReceipt && Array.isArray(byReceipt.items)) return byReceipt.items;
+      }
+      return [];
+    }
+
     function openUtangDetailsModal(customerKey) {
       const normalizedKey = String(customerKey || '').trim().toLowerCase();
       const entries = (appState.utang || []).filter(
@@ -2194,18 +2219,33 @@
 
       bodyEl.innerHTML = `
         <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
-          ${entries.map(item => `
-            <div class="p-3 bg-white flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <p class="font-semibold text-slate-800 text-xs sm:text-sm">${escapeHtml(item.note || 'Utang Entry')}</p>
-                <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.date || '-')}</p>
+          ${entries.map(item => {
+            const entryItems = getUtangEntryItems(item);
+            return `
+              <div class="p-3 bg-white space-y-2">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-semibold text-slate-800 text-xs sm:text-sm">${escapeHtml(item.note || 'Utang Entry')}</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(item.date || '-')}</p>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-bold text-amber-700 text-xs sm:text-sm">${formatPeso(item.amount)}</span>
+                    <button type="button" onclick="settleSingleUtangEntry('${escapeJsArg(item.id)}', '${escapeJsArg(normalizedKey)}')" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Bayad</button>
+                  </div>
+                </div>
+                ${entryItems.length > 0 ? `
+                  <div class="bg-slate-50 rounded-lg p-2 border border-slate-100 space-y-1">
+                    ${entryItems.map(it => `
+                      <div class="flex items-center justify-between text-[11px] text-slate-600">
+                        <span><strong>${Number(it.qty) || 1}×</strong> ${escapeHtml(it.name)} <span class="text-slate-400">(${escapeHtml(it.sellingMethod || 'Per Piece')})</span></span>
+                        <span class="font-semibold text-slate-800">${formatPeso((Number(it.qty) || 1) * (Number(it.price) || 0))}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="font-bold text-amber-700 text-xs sm:text-sm">${formatPeso(item.amount)}</span>
-                <button type="button" onclick="settleSingleUtangEntry('${escapeJsArg(item.id)}', '${escapeJsArg(normalizedKey)}')" class="px-2.5 py-1 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] font-semibold">Bayad</button>
-              </div>
-            </div>
-          `).join('')}
+            `;
+          }).join('')}
         </div>
         <div class="flex items-center justify-between pt-2 px-1 font-extrabold text-slate-900">
           <span>Total Balance</span>
@@ -2249,7 +2289,11 @@
         }
         groupedMap[key].totalAmount += Number(u.amount) || 0;
         groupedMap[key].count += 1;
-        if (u.note && String(u.note).trim()) {
+        const entryItems = getUtangEntryItems(u);
+        if (entryItems.length > 0) {
+          const itemsLabel = entryItems.map(it => `${Number(it.qty) || 1}× ${it.name}`).join(', ');
+          groupedMap[key].notes.push(`${itemsLabel} (${formatPeso(u.amount)})`);
+        } else if (u.note && String(u.note).trim()) {
           groupedMap[key].notes.push(`${String(u.note).trim()} (${formatPeso(u.amount)})`);
         } else {
           groupedMap[key].notes.push(`${u.date || 'Entry'} (${formatPeso(u.amount)})`);
