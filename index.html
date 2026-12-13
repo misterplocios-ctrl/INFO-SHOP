@@ -29,6 +29,22 @@
     .custom-scrollbar::-webkit-scrollbar-thumb:hover {
       background: #94a3b8;
     }
+    .aesthetic-nav-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.95rem;
+      height: 1.95rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 10px -2px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(6px);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    button:hover .aesthetic-nav-icon {
+      transform: translateY(-1px) scale(1.04);
+      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -620,9 +636,13 @@
 
     function getTotalGcashFees() {
       const today = getLocalDateStamp();
-      return (appState.gcashTransactions || [])
+      const gcashToday = (appState.gcashTransactions || [])
         .filter(g => isSameLocalDay(g, today))
         .reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      const reloadToday = (appState.reloadTransactions || [])
+        .filter(r => isSameLocalDay(r, today))
+        .reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+      return gcashToday + reloadToday;
     }
 
     function getTotalReloadFees() {
@@ -644,7 +664,7 @@
     }
 
     function getNetCashflow() {
-      return getTotalSalesAmount() + getTotalGcashFees() + getTotalReloadFees() - getTotalExpenses();
+      return getTotalSalesProfit() + getTotalGcashFees() + getTotalReloadFees() - getTotalExpenses();
     }
 
     // =========================================================================
@@ -658,143 +678,118 @@
       return `https://placehold.co/200x200/e2e8f0/475569?text=${label}`;
     }
 
-    function getProductSellingOptions(prod) {
-      if (prod && Array.isArray(prod.sellingMethods) && prod.sellingMethods.length > 0) {
-        return prod.sellingMethods.map(opt => ({
-          label: String(opt.label || prod.sellingMethod || 'Per Piece').trim(),
-          qty: Math.max(1, Number(opt.qty) || 1),
-          price: Number(opt.price) || 0,
-          cost: Number(opt.cost) || 0
-        }));
-      }
-      return [{
-        label: String((prod && (prod.sellingLabel || prod.sellingMethod)) || 'Per Piece').trim(),
-        qty: Math.max(1, Number(prod && prod.sellingQty) || 1),
-        price: Number(prod && prod.price) || 0,
-        cost: Number(prod && prod.cost) || 0
-      }];
-    }
+    function getEffectiveCartItemPricing(prod, totalQty) {
+      const qty = Math.max(1, Number(totalQty) || 1);
+      const basePrice = Number(prod.price) || 0;
+      const baseCost = Number(prod.cost) || 0;
+      const baseLabel = prod.sellingLabel || prod.sellingMethod || 'Per Piece';
+      const baseQty = Number(prod.sellingQty) > 0 ? Number(prod.sellingQty) : 1;
 
-    function getEffectiveCartItemPricing(prod, totalUnits) {
-      const qtyUnits = Math.max(1, Number(totalUnits) || 1);
-      const options = getProductSellingOptions(prod);
-      const sortedDesc = [...options].sort((a, b) => b.qty - a.qty);
-      const singleUnitOpt = options.find(o => o.qty === 1) || [...options].sort((a, b) => a.qty - b.qty)[0];
+      const options = Array.isArray(prod.sellingMethods) ? prod.sellingMethods : [];
+      const sorted = [...options]
+        .filter(o => Number(o.qty) > 0 && Number(o.price) > 0)
+        .sort((a, b) => Number(b.qty) - Number(a.qty));
 
-      let remaining = qtyUnits;
-      let totalPrice = 0;
-      let totalCost = 0;
-      const appliedLabels = [];
-
-      for (const opt of sortedDesc) {
-        if (opt.qty > 1 && remaining >= opt.qty) {
-          const bundleCount = Math.floor(remaining / opt.qty);
-          totalPrice += bundleCount * opt.price;
-          totalCost += bundleCount * opt.cost;
-          remaining -= bundleCount * opt.qty;
-          appliedLabels.push(`${bundleCount}× ${opt.label}`);
+      let matched = null;
+      for (const opt of sorted) {
+        const tierQty = Number(opt.qty) || 1;
+        if (tierQty > 1 && qty % tierQty === 0) {
+          matched = opt;
+          break;
         }
       }
 
-      if (remaining > 0 && singleUnitOpt) {
-        const unitPrice = singleUnitOpt.qty === 1 ? singleUnitOpt.price : (singleUnitOpt.price / singleUnitOpt.qty);
-        const unitCost = singleUnitOpt.qty === 1 ? singleUnitOpt.cost : (singleUnitOpt.cost / singleUnitOpt.qty);
-        totalPrice += remaining * unitPrice;
-        totalCost += remaining * unitCost;
-        appliedLabels.push(`${remaining}× ${singleUnitOpt.label}`);
+      if (matched) {
+        const tierQty = Number(matched.qty) || 1;
+        const bundlePrice = Number(matched.price) || 0;
+        const bundleCost = Number(matched.cost) || 0;
+        const unitPrice = bundlePrice / tierQty;
+        const unitCost = bundleCost / tierQty;
+        return {
+          label: matched.label || `${tierQty} pcs`,
+          qty: tierQty,
+          price: unitPrice,
+          cost: unitCost,
+          lineTotal: unitPrice * qty
+        };
       }
 
       return {
-        label: appliedLabels.join(' + ') || (singleUnitOpt ? singleUnitOpt.label : 'Per Piece'),
-        qty: 1,
-        price: totalPrice / qtyUnits,
-        cost: totalCost / qtyUnits,
-        lineTotal: totalPrice
+        label: baseLabel,
+        qty: baseQty,
+        price: basePrice,
+        cost: baseCost,
+        lineTotal: basePrice * qty
       };
     }
 
-    function renderSellingMethodRowHtml(opt = {}) {
-      const label = escapeHtml(opt.label || '');
-      const qty = opt.qty !== undefined && opt.qty !== null ? Number(opt.qty) : 1;
-      const price = opt.price !== undefined && opt.price !== null ? Number(opt.price) : '';
-      const cost = opt.cost !== undefined && opt.cost !== null ? Number(opt.cost) : '';
-      return `
-        <div class="selling-method-row grid grid-cols-12 gap-1.5 items-center">
-          <input type="text" data-field="label" value="${label}" placeholder="e.g. 1 pc" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-          <input type="number" data-field="qty" min="1" step="1" value="${qty}" class="col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-          <input type="number" data-field="price" min="0" step="0.01" value="${price}" placeholder="0.00" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-          <input type="number" data-field="cost" min="0" step="0.01" value="${cost}" placeholder="0.00" class="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-          <button type="button" onclick="removeSellingMethodRow(this)" class="col-span-1 text-center text-rose-500 hover:text-rose-700 font-bold text-xs">✕</button>
-        </div>
-      `;
-    }
-
-    function addSellingMethodRow(opt = {}) {
-      const list = document.getElementById('prod-selling-methods-list');
-      if (!list) return;
-      list.insertAdjacentHTML('beforeend', renderSellingMethodRowHtml(opt));
-    }
-
-    function removeSellingMethodRow(btn) {
-      const list = document.getElementById('prod-selling-methods-list');
-      if (!list) return;
-      const rows = list.querySelectorAll('.selling-method-row');
-      if (rows.length <= 1) {
-        showToast('At least one selling option is required.', 'info');
-        return;
-      }
-      const row = btn.closest('.selling-method-row');
-      if (row) row.remove();
-    }
-
-    function populateCategoryDropdown(selectedCat) {
-      const select = document.getElementById('prod-category');
-      if (!select) return;
+    function populateProductCategorySelect(selectedCat) {
+      const sel = document.getElementById('prod-category');
+      if (!sel) return;
       const cats = Array.from(new Set([...(appState.categories || []), selectedCat].filter(Boolean)));
-      select.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}" ${c === selectedCat ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+      sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (selectedCat) sel.value = selectedCat;
     }
 
     function addCustomCategoryPrompt() {
-      const select = document.getElementById('prod-category');
-      if (!select) return;
-      const existingInput = document.getElementById('inline-new-cat-wrapper');
-      if (existingInput) {
-        existingInput.remove();
+      const existing = document.getElementById('inline-cat-box');
+      if (existing) {
+        existing.remove();
         return;
       }
-      const wrapper = document.createElement('div');
-      wrapper.id = 'inline-new-cat-wrapper';
-      wrapper.className = 'mt-1.5 flex items-center gap-1.5';
-      wrapper.innerHTML = `
-        <input id="inline-new-cat-input" type="text" placeholder="New category name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
-        <button type="button" onclick="confirmInlineCategory()" class="px-2.5 py-1.5 rounded-lg bg-[#1976D2] text-white text-xs font-semibold">Add</button>
+      const sel = document.getElementById('prod-category');
+      if (!sel || !sel.parentElement) return;
+      const box = document.createElement('div');
+      box.id = 'inline-cat-box';
+      box.className = 'mt-1.5 flex items-center gap-1.5';
+      box.innerHTML = `
+        <input id="inline-cat-input" type="text" placeholder="New category name" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+        <button type="button" onclick="confirmAddCustomCategory()" class="px-2.5 py-1.5 rounded-lg bg-[#1976D2] text-white text-xs font-semibold">Add</button>
       `;
-      select.parentElement.parentElement.appendChild(wrapper);
-      document.getElementById('inline-new-cat-input')?.focus();
+      sel.parentElement.parentElement.appendChild(box);
+      const inp = document.getElementById('inline-cat-input');
+      if (inp) inp.focus();
     }
 
-    function confirmInlineCategory() {
-      const input = document.getElementById('inline-new-cat-input');
-      const val = (input?.value || '').trim();
+    function confirmAddCustomCategory() {
+      const inp = document.getElementById('inline-cat-input');
+      const val = (inp ? inp.value : '').trim();
       if (!val) return;
       if (!appState.categories.includes(val)) {
         appState.categories.push(val);
         saveState();
       }
-      populateCategoryDropdown(val);
-      document.getElementById('inline-new-cat-wrapper')?.remove();
+      populateProductCategorySelect(val);
+      const box = document.getElementById('inline-cat-box');
+      if (box) box.remove();
+    }
+
+    function addSellingMethodRow(data = {}) {
+      const list = document.getElementById('prod-selling-methods-list');
+      if (!list) return;
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-12 gap-1.5 items-center selling-method-row';
+      row.innerHTML = `
+        <input type="text" class="sm-label col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" placeholder="1 pc / 3 pcs" value="${escapeHtml(data.label || '')}" />
+        <input type="number" step="1" min="1" class="sm-qty col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" placeholder="1" value="${escapeHtml(data.qty ?? 1)}" />
+        <input type="number" step="0.01" min="0" class="sm-price col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" placeholder="0.00" value="${escapeHtml(data.price ?? '')}" />
+        <input type="number" step="0.01" min="0" class="sm-cost col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" placeholder="0.00" value="${escapeHtml(data.cost ?? '')}" />
+        <button type="button" onclick="this.parentElement.remove()" class="col-span-1 text-center text-rose-500 hover:text-rose-700 font-bold text-xs">✕</button>
+      `;
+      list.appendChild(row);
     }
 
     function updateProductImagePreview() {
-      const url = (document.getElementById('prod-image')?.value || '').trim();
-      const img = document.getElementById('prod-image-preview');
-      if (!img) return;
-      if (url) {
-        img.src = url;
-        img.classList.remove('hidden');
+      const input = document.getElementById('prod-image');
+      const preview = document.getElementById('prod-image-preview');
+      if (!input || !preview) return;
+      const val = input.value.trim();
+      if (val) {
+        preview.src = val;
+        preview.classList.remove('hidden');
       } else {
-        img.src = '';
-        img.classList.add('hidden');
+        preview.src = '';
+        preview.classList.add('hidden');
       }
     }
 
@@ -821,41 +816,37 @@
     function openProductModal(productId = '') {
       const modal = document.getElementById('product-modal');
       const titleEl = document.getElementById('product-modal-title');
-      const idEl = document.getElementById('prod-id');
-      const nameEl = document.getElementById('prod-name');
-      const skuEl = document.getElementById('prod-sku');
-      const methodEl = document.getElementById('prod-selling-method');
-      const stockEl = document.getElementById('prod-stock');
-      const lowEl = document.getElementById('prod-low-stock');
-      const imgEl = document.getElementById('prod-image');
-      const listEl = document.getElementById('prod-selling-methods-list');
+      const methodsList = document.getElementById('prod-selling-methods-list');
+      if (!modal || !methodsList) return;
 
-      if (!modal || !listEl) return;
-      listEl.innerHTML = '';
+      methodsList.innerHTML = '';
+      const prod = productId ? (appState.products || []).find(p => p.id === productId) : null;
 
-      const existing = productId ? (appState.products || []).find(p => p.id === productId) : null;
-      if (existing) {
+      if (prod) {
         if (titleEl) titleEl.textContent = 'Edit Product';
-        if (idEl) idEl.value = existing.id;
-        if (nameEl) nameEl.value = existing.name || '';
-        if (skuEl) skuEl.value = existing.sku || '';
-        populateCategoryDropdown(existing.category || 'Beverages');
-        if (methodEl) methodEl.value = existing.sellingMethod || 'Per Piece';
-        if (stockEl) stockEl.value = Number(existing.stock) || 0;
-        if (lowEl) lowEl.value = getLowStockThreshold(existing);
-        if (imgEl) imgEl.value = existing.image || '';
-        const opts = getProductSellingOptions(existing);
-        opts.forEach(o => addSellingMethodRow(o));
+        document.getElementById('prod-id').value = prod.id;
+        document.getElementById('prod-name').value = prod.name || '';
+        document.getElementById('prod-sku').value = prod.sku || '';
+        populateProductCategorySelect(prod.category || 'Beverages');
+        document.getElementById('prod-selling-method').value = prod.sellingMethod || 'Per Piece';
+        document.getElementById('prod-stock').value = Number(prod.stock) || 0;
+        document.getElementById('prod-low-stock').value = getLowStockThreshold(prod);
+        document.getElementById('prod-image').value = prod.image || '';
+
+        const methods = Array.isArray(prod.sellingMethods) && prod.sellingMethods.length
+          ? prod.sellingMethods
+          : [{ label: prod.sellingLabel || '1 pc', qty: prod.sellingQty || 1, price: prod.price || 0, cost: prod.cost || 0 }];
+        methods.forEach(m => addSellingMethodRow(m));
       } else {
         if (titleEl) titleEl.textContent = 'Add Product';
-        if (idEl) idEl.value = '';
-        if (nameEl) nameEl.value = '';
-        if (skuEl) skuEl.value = '';
-        populateCategoryDropdown('Beverages');
-        if (methodEl) methodEl.value = 'Per Piece';
-        if (stockEl) stockEl.value = 0;
-        if (lowEl) lowEl.value = 3;
-        if (imgEl) imgEl.value = '';
+        document.getElementById('prod-id').value = '';
+        document.getElementById('prod-name').value = '';
+        document.getElementById('prod-sku').value = '';
+        populateProductCategorySelect('Beverages');
+        document.getElementById('prod-selling-method').value = 'Per Piece';
+        document.getElementById('prod-stock').value = 0;
+        document.getElementById('prod-low-stock').value = 3;
+        document.getElementById('prod-image').value = '';
         addSellingMethodRow({ label: '1 pc', qty: 1, price: '', cost: '' });
       }
 
@@ -873,67 +864,49 @@
 
     function saveProductFromModal(event) {
       event.preventDefault();
-      const id = (document.getElementById('prod-id')?.value || '').trim();
+      const id = document.getElementById('prod-id')?.value || '';
       const name = (document.getElementById('prod-name')?.value || '').trim();
       const sku = (document.getElementById('prod-sku')?.value || '').trim();
-      const category = document.getElementById('prod-category')?.value || 'Beverages';
+      const category = document.getElementById('prod-category')?.value || 'General';
       const sellingMethod = document.getElementById('prod-selling-method')?.value || 'Per Piece';
       const stock = Math.max(0, Number(document.getElementById('prod-stock')?.value) || 0);
       const lowStock = Math.max(0, Number(document.getElementById('prod-low-stock')?.value) || 0);
       const image = (document.getElementById('prod-image')?.value || '').trim();
 
-      if (!name) {
-        showToast('Product name is required.', 'error');
-        return;
-      }
+      if (!name) return;
 
       const rows = Array.from(document.querySelectorAll('#prod-selling-methods-list .selling-method-row'));
-      const sellingMethods = rows.map(row => {
-        const label = (row.querySelector('[data-field="label"]')?.value || '').trim() || sellingMethod;
-        const qty = Math.max(1, Number(row.querySelector('[data-field="qty"]')?.value) || 1);
-        const price = Math.max(0, Number(row.querySelector('[data-field="price"]')?.value) || 0);
-        const cost = Math.max(0, Number(row.querySelector('[data-field="cost"]')?.value) || 0);
-        return { label, qty, price, cost };
-      });
+      const sellingMethods = rows.map(row => ({
+        label: (row.querySelector('.sm-label')?.value || '').trim() || '1 pc',
+        qty: Math.max(1, Number(row.querySelector('.sm-qty')?.value) || 1),
+        price: Math.max(0, Number(row.querySelector('.sm-price')?.value) || 0),
+        cost: Math.max(0, Number(row.querySelector('.sm-cost')?.value) || 0)
+      })).filter(m => m.price > 0 || m.cost > 0 || m.label);
 
-      const primary = sellingMethods[0] || { label: sellingMethod, qty: 1, price: 0, cost: 0 };
+      const primary = sellingMethods.find(m => m.qty === 1) || sellingMethods[0] || { label: '1 pc', qty: 1, price: 0, cost: 0 };
 
-      if (id) {
-        const idx = appState.products.findIndex(p => p.id === id);
-        if (idx !== -1) {
-          appState.products[idx] = {
-            ...appState.products[idx],
-            name,
-            sku,
-            category,
-            sellingMethod,
-            sellingLabel: primary.label,
-            sellingQty: primary.qty,
-            price: primary.price,
-            cost: primary.cost,
-            sellingMethods,
-            stock,
-            lowStock,
-            image
-          };
-        }
+      const payload = {
+        id: id || ('PROD-' + Date.now().toString().slice(-6)),
+        name,
+        sku,
+        category,
+        sellingMethod,
+        sellingLabel: primary.label,
+        sellingQty: primary.qty,
+        price: primary.qty > 1 ? (primary.price / primary.qty) : primary.price,
+        cost: primary.qty > 1 ? (primary.cost / primary.qty) : primary.cost,
+        sellingMethods,
+        stock,
+        lowStock,
+        image
+      };
+
+      const existingIdx = (appState.products || []).findIndex(p => p.id === id);
+      if (existingIdx !== -1) {
+        appState.products[existingIdx] = payload;
         showToast('Product updated.', 'success');
       } else {
-        appState.products.unshift({
-          id: 'PRD-' + Date.now(),
-          name,
-          sku,
-          category,
-          sellingMethod,
-          sellingLabel: primary.label,
-          sellingQty: primary.qty,
-          price: primary.price,
-          cost: primary.cost,
-          sellingMethods,
-          stock,
-          lowStock,
-          image
-        });
+        appState.products.unshift(payload);
         showToast('Product added.', 'success');
       }
 
@@ -943,7 +916,8 @@
     }
 
     function deleteProduct(productId) {
-      appState.products = appState.products.filter(p => p.id !== productId);
+      appState.products = (appState.products || []).filter(p => p.id !== productId);
+      appState.cart = (appState.cart || []).filter(c => c.id !== productId);
       saveState();
       showToast('Product deleted.', 'info');
       render();
@@ -960,74 +934,86 @@
         {
           id: 'dashboard',
           label: 'Dashboard',
-          color: 'text-sky-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>`
+          grad: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)',
+          color: '#0369a1',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M4 13h4v7H4v-7zm6-5h4v12h-4V8zm6-4h4v16h-4V4z" />'
         },
         {
           id: 'pos',
           label: 'POS Checkout',
-          color: 'text-blue-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`
+          grad: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
+          color: '#15803d',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 4h2l1.6 9.5a2 2 0 002 1.7h8.8a2 2 0 001.9-1.5L21 7H6.2" /><circle cx="9.5" cy="19" r="1.5" fill="currentColor" /><circle cx="17.5" cy="19" r="1.5" fill="currentColor" />'
         },
         {
           id: 'products',
           label: 'Products',
-          color: 'text-indigo-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>`
+          grad: 'linear-gradient(135deg, #fef9c3 0%, #fde68a 100%)',
+          color: '#b45309',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M7 7h.01M3 11l8.5 8.5a2 2 0 002.8 0l5.7-5.7a2 2 0 000-2.8L11.5 2.5A2 2 0 0010 2H5a2 2 0 00-2 2v5a2 2 0 00.5 1.4z" />'
         },
         {
           id: 'inventory',
           label: 'Inventory',
-          color: 'text-amber-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>`
+          grad: 'linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%)',
+          color: '#c2410c',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />'
         },
         {
           id: 'sales',
           label: 'Sales History',
-          color: 'text-emerald-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>`
+          grad: 'linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%)',
+          color: '#7e22ce',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-4 7h4m-4 4h2" />'
         },
         {
           id: 'utang',
           label: 'Utang Tracker',
-          color: 'text-orange-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>`
-        },
-        {
-          id: 'gcash',
-          label: 'GCash Tracker',
-          color: 'text-blue-500',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>`
-        },
-        {
-          id: 'reload',
-          label: 'E-Load',
-          color: 'text-teal-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>`
-        },
-        {
-          id: 'expenses',
-          label: 'Expenses',
-          color: 'text-rose-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>`
+          grad: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
+          color: '#be185d',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />'
         },
         {
           id: 'customers',
           label: 'Customers',
-          color: 'text-purple-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`
+          grad: 'linear-gradient(135deg, #e0f7fa 0%, #b2ebf2 100%)',
+          color: '#0e7490',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />'
+        },
+        {
+          id: 'gcash',
+          label: 'GCash',
+          grad: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
+          color: '#1d4ed8',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />'
+        },
+        {
+          id: 'reload',
+          label: 'E-Load',
+          grad: 'linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%)',
+          color: '#6d28d9',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />'
+        },
+        {
+          id: 'expenses',
+          label: 'Expenses',
+          grad: 'linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%)',
+          color: '#be123c',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />'
         },
         {
           id: 'reports',
-          label: 'Reports',
-          color: 'text-cyan-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>`
+          label: 'Summary Reports',
+          grad: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)',
+          color: '#047857',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />'
         },
         {
           id: 'settings',
-          label: 'Settings',
-          color: 'text-slate-600',
-          icon: `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>`
+          label: 'Store Settings',
+          grad: 'linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%)',
+          color: '#334155',
+          svg: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />'
         }
       ];
 
@@ -1036,11 +1022,13 @@
         return `
           <button
             onclick="navigateTo('${item.id}')"
-            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition ${
-              active ? 'bg-blue-50 text-[#1976D2]' : 'text-slate-700 hover:bg-slate-100'
+            class="w-full text-left px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition flex items-center gap-2.5 ${
+              active ? 'bg-[#1976D2] text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'
             }"
           >
-            <span class="${active ? 'text-[#1976D2]' : item.color}">${item.icon}</span>
+            <span class="aesthetic-nav-icon shrink-0" style="background: ${item.grad}; color: ${item.color};">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">${item.svg}</svg>
+            </span>
             <span>${escapeHtml(item.label)}</span>
           </button>
         `;
@@ -1051,34 +1039,39 @@
       const grossSales = getTotalSalesAmount();
       const gcashFees = getTotalGcashFees();
       const reloadFees = getTotalReloadFees();
-      const combinedServiceFees = gcashFees + reloadFees;
       const netCashflow = getNetCashflow();
       const recentSales = getTodaySales().slice(0, 8);
 
       return `
         <div class="space-y-5">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Dashboard</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Overview of today's store performance, fees, and cashflow.</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Store Dashboard</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Daily summary of sales, service fees, and net cashflow.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="navigateTo('pos')" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm">+ New Sale</button>
+              <button onclick="openProductModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold">+ Product</button>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-xs font-semibold text-slate-500 uppercase">Gross Sales</p>
-              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(grossSales)}</p>
-              <p class="text-xs text-slate-400 mt-1">Profit: ${formatPeso(getTotalSalesProfit())}</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(grossSales)}</p>
+              <p class="text-xs text-slate-400 mt-1">${getTodaySales().length} completed sale(s) today</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-xs font-semibold text-slate-500 uppercase">GCash & E-Load Service Fee</p>
-              <p class="text-2xl font-extrabold text-sky-600 mt-1">${formatPeso(combinedServiceFees)}</p>
-              <p class="text-xs text-slate-400 mt-1">GCash: ${formatPeso(gcashFees)} • E-Load: ${formatPeso(reloadFees)}</p>
+              <p class="text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(gcashFees)}</p>
+              <p class="text-xs text-slate-400 mt-1">Combined service fees today</p>
             </div>
 
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-xs font-semibold text-slate-500 uppercase">Net Cashflow</p>
               <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(netCashflow)}</p>
-              <p class="text-xs text-slate-400 mt-1">Sales + GCash & E-Load Fees − Expenses (${formatPeso(getTotalExpenses())})</p>
+              <p class="text-xs text-slate-400 mt-1">Sales Profit + GCash & E-Load Fees − Expenses (${formatPeso(getTotalExpenses())})</p>
             </div>
           </div>
 
