@@ -331,10 +331,11 @@
       },
       products: [],
       cart: [],
-      posSearch: '',
-      posCategory: 'All',
+      categorySearch: '',
       productSearch: '',
       reportDate: '',
+      gcashDate: '',
+      reloadDate: '',
       inventoryAlertsOnly: false,
       posCartBanner: null,
       customers: [],
@@ -2272,7 +2273,14 @@
       const reference = (document.getElementById('gc-ref')?.value || '').trim();
       const amount = Number(document.getElementById('gc-amount')?.value) || 0;
       const fee = Number(document.getElementById('gc-fee')?.value) || 0;
+      const customDateInput = document.getElementById('gc-date')?.value || '';
       if (amount <= 0) return;
+
+      let txDateObj = new Date();
+      if (customDateInput && /^\d{4}-\d{2}-\d{2}$/.test(customDateInput)) {
+        const [yr, mo, dy] = customDateInput.split('-').map(Number);
+        txDateObj = new Date(yr, mo - 1, dy);
+      }
 
       appState.gcashTransactions.unshift({
         id: 'GC-' + Date.now(),
@@ -2282,18 +2290,38 @@
         refNo: reference,
         amount,
         fee,
-        dayStamp: getLocalDateStamp(),
-        timestamp: Date.now(),
-        date: new Date().toLocaleDateString()
+        dayStamp: getLocalDateStamp(txDateObj),
+        timestamp: txDateObj.getTime(),
+        date: txDateObj.toLocaleDateString()
       });
       saveState();
       showToast('GCash transaction recorded.', 'success');
       render();
     }
 
+    function setGcashDateFilter(val) {
+      appState.gcashDate = val || '';
+      saveState();
+      render();
+    }
+
+    function setReloadDateFilter(val) {
+      appState.reloadDate = val || '';
+      saveState();
+      render();
+    }
+
     function renderGcashView() {
-      const list = appState.gcashTransactions || [];
-      const totalFees = getTotalGcashFees();
+      const selectedDate = appState.gcashDate || '';
+      const allList = appState.gcashTransactions || [];
+      const list = selectedDate
+        ? allList.filter(g => isSameLocalDay(g, selectedDate))
+        : allList;
+      const totalFees = selectedDate
+        ? list.reduce((sum, g) => sum + (Number(g.fee) || 0), 0)
+        : getTotalGcashFees();
+      const defaultInputDate = selectedDate || getLocalDateStamp();
+
       return `
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2301,13 +2329,27 @@
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">GCash Transactions</h2>
               <p class="text-xs sm:text-sm text-slate-500">Log Cash In / Cash Out and track service fees.</p>
             </div>
-            <div class="bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-2xl">
-              <p class="text-[11px] font-semibold text-blue-800 uppercase">Today's Service Fee</p>
-              <p class="text-lg font-extrabold text-[#1976D2]">${formatPeso(totalFees)}</p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  value="${escapeHtml(selectedDate)}"
+                  onchange="setGcashDateFilter(this.value)"
+                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
+                />
+                ${selectedDate ? `
+                  <button type="button" onclick="setGcashDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">All Dates</button>
+                ` : ''}
+              </div>
+              <div class="bg-blue-50 border border-blue-200 px-4 py-2.5 rounded-2xl">
+                <p class="text-[11px] font-semibold text-blue-800 uppercase">${selectedDate ? 'Selected Date Fee' : "Today's Service Fee"}</p>
+                <p class="text-lg font-extrabold text-[#1976D2]">${formatPeso(totalFees)}</p>
+              </div>
             </div>
           </div>
 
-          <form onsubmit="addGcashInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+          <form onsubmit="addGcashInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-7 gap-3">
+            <input id="gc-date" type="date" value="${escapeHtml(defaultInputDate)}" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
             <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
               <option value="Cash In">Cash In</option>
               <option value="Cash Out">Cash Out</option>
@@ -2334,7 +2376,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${list.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No GCash transactions yet.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">${selectedDate ? 'No GCash transactions found for this date.' : 'No GCash transactions yet.'}</td></tr>
                   ` : list.map(g => {
                     const refVal = g.reference || g.refNo || g.referenceNumber || g.ref || '-';
                     return `
@@ -2363,7 +2405,14 @@
       const promo = (document.getElementById('rld-promo')?.value || '').trim();
       const amount = Number(document.getElementById('rld-amount')?.value) || 0;
       const fee = Number(document.getElementById('rld-fee')?.value) || 0;
+      const customDateInput = document.getElementById('rld-date')?.value || '';
       if (!mobile || amount <= 0) return;
+
+      let txDateObj = new Date();
+      if (customDateInput && /^\d{4}-\d{2}-\d{2}$/.test(customDateInput)) {
+        const [yr, mo, dy] = customDateInput.split('-').map(Number);
+        txDateObj = new Date(yr, mo - 1, dy);
+      }
 
       appState.reloadTransactions.unshift({
         id: 'RLD-' + Date.now(),
@@ -2372,9 +2421,9 @@
         promo,
         amount,
         fee,
-        dayStamp: getLocalDateStamp(),
-        timestamp: Date.now(),
-        date: new Date().toLocaleDateString()
+        dayStamp: getLocalDateStamp(txDateObj),
+        timestamp: txDateObj.getTime(),
+        date: txDateObj.toLocaleDateString()
       });
       saveState();
       showToast('E-Load transaction recorded.', 'success');
@@ -2382,8 +2431,16 @@
     }
 
     function renderReloadView() {
-      const list = appState.reloadTransactions || [];
-      const totalReloadFees = getTotalReloadFees();
+      const selectedDate = appState.reloadDate || '';
+      const allList = appState.reloadTransactions || [];
+      const list = selectedDate
+        ? allList.filter(r => isSameLocalDay(r, selectedDate))
+        : allList;
+      const totalReloadFees = selectedDate
+        ? list.reduce((sum, r) => sum + (Number(r.fee) || 0), 0)
+        : getTotalReloadFees();
+      const defaultInputDate = selectedDate || getLocalDateStamp();
+
       return `
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2391,13 +2448,27 @@
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">E-Load</h2>
               <p class="text-xs sm:text-sm text-slate-500">Track mobile load and promo top-ups.</p>
             </div>
-            <div class="bg-violet-50 border border-violet-200 px-4 py-2.5 rounded-2xl">
-              <p class="text-[11px] font-semibold text-violet-800 uppercase">Today's Service Fee</p>
-              <p class="text-lg font-extrabold text-violet-700">${formatPeso(totalReloadFees)}</p>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div class="flex items-center gap-2">
+                <input
+                  type="date"
+                  value="${escapeHtml(selectedDate)}"
+                  onchange="setReloadDateFilter(this.value)"
+                  class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
+                />
+                ${selectedDate ? `
+                  <button type="button" onclick="setReloadDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">All Dates</button>
+                ` : ''}
+              </div>
+              <div class="bg-violet-50 border border-violet-200 px-4 py-2.5 rounded-2xl">
+                <p class="text-[11px] font-semibold text-violet-800 uppercase">${selectedDate ? 'Selected Date Fee' : "Today's Service Fee"}</p>
+                <p class="text-lg font-extrabold text-violet-700">${formatPeso(totalReloadFees)}</p>
+              </div>
             </div>
           </div>
 
-          <form onsubmit="addReloadInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+          <form onsubmit="addReloadInline(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-7 gap-3">
+            <input id="rld-date" type="date" value="${escapeHtml(defaultInputDate)}" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
             <input id="rld-mobile" type="text" required placeholder="09XX-XXX-XXXX *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <select id="rld-network" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
               <option value="Globe">Globe</option>
@@ -2428,7 +2499,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${list.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No load records yet.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">${selectedDate ? 'No E-Load transactions found for this date.' : 'No load records yet.'}</td></tr>
                   ` : list.map(r => `
                     <tr class="hover:bg-slate-50">
                       <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(r.date)}</td>
