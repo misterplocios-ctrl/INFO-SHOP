@@ -1982,7 +1982,6 @@
     function renderCashDrawerView() {
       const logs = appState.cashDrawerLogs || [];
       const allCompletedSales = (appState.sales || []).filter(s => s.status !== 'voided');
-      const totalAllSalesAmount = allCompletedSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
       const cashSales = allCompletedSales.filter(
         s => String(s.paymentMethod || 'Cash').toLowerCase() === 'cash'
       );
@@ -1995,20 +1994,28 @@
         const items = Array.isArray(sale.items) ? sale.items : [];
         let saleCig = 0;
         let saleSoft = 0;
+        let saleItemsSum = 0;
+
         items.forEach(it => {
           const prod = (appState.products || []).find(p => p.id === it.productId);
           const cat = String((prod && prod.category) || it.category || '').trim().toLowerCase();
           const name = String(it.name || '').toLowerCase();
           const lineAmt = (Number(it.price) || 0) * (Number(it.qty) || 0);
+          saleItemsSum += lineAmt;
+
           if (cat.includes('cig') || name.includes('marlboro') || name.includes('winston') || name.includes('fortune') || name.includes('mighty')) {
             saleCig += lineAmt;
-          } else if (cat === 'softdrinks' || cat === 'softdrink') {
+          } else if (cat.includes('softdrink') || cat.includes('soft drink') || name.includes('coke') || name.includes('coca-cola') || name.includes('sprite') || name.includes('royal') || name.includes('pepsi') || name.includes('mountain dew')) {
             saleSoft += lineAmt;
           }
         });
-        cigarettesSales += saleCig;
-        softdrinksSales += saleSoft;
-        rawCashPosSales += (Number(sale.total) || 0);
+
+        const saleNetTotal = Number(sale.total) || 0;
+        const scaleRatio = saleItemsSum > 0 ? Math.min(1, saleNetTotal / saleItemsSum) : 1;
+
+        cigarettesSales += saleCig * scaleRatio;
+        softdrinksSales += saleSoft * scaleRatio;
+        rawCashPosSales += saleNetTotal;
       });
 
       let addedCashPos = 0;
@@ -2040,14 +2047,13 @@
         }
       });
 
+      const baseCashPosOnly = Math.max(0, rawCashPosSales - cigarettesSales - softdrinksSales);
       const netCashPosSales =
-        rawCashPosSales - cigarettesSales - softdrinksSales + addedCashPos - deductFromCashPos - manualUtangOut + manualUtangPaidBack;
-      const netCigarettesSales = Math.max(0, cigarettesSales + addedCigarettes - deductFromCigarettes);
-      const netSoftdrinksSales = Math.max(0, softdrinksSales + addedSoftdrinks - deductFromSoftdrinks);
-      const totalAddedCash = addedCashPos + addedCigarettes + addedSoftdrinks;
-      const totalDeductedExpenses = deductFromCashPos + deductFromCigarettes + deductFromSoftdrinks;
+        baseCashPosOnly + addedCashPos - deductFromCashPos - manualUtangOut + manualUtangPaidBack;
+      const netCigarettesSales = cigarettesSales + addedCigarettes - deductFromCigarettes;
+      const netSoftdrinksSales = softdrinksSales + addedSoftdrinks - deductFromSoftdrinks;
       const overallTotalCash =
-        totalAllSalesAmount + totalAddedCash - totalDeductedExpenses - manualUtangOut + manualUtangPaidBack;
+        netCashPosSales + netCigarettesSales + netSoftdrinksSales;
 
       return `
         <div class="space-y-5">
@@ -2068,17 +2074,18 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">Cash POS Sales</p>
               <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(netCashPosSales)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Added: ${formatPeso(addedCashPos)} • Utang Out: ${formatPeso(manualUtangOut)} • Paid: ${formatPeso(manualUtangPaidBack)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Sales: ${formatPeso(baseCashPosOnly)} • Added: ${formatPeso(addedCashPos)} • Exp: -${formatPeso(deductFromCashPos)}</p>
+              <p class="text-[11px] text-slate-400">Utang Out: -${formatPeso(manualUtangOut)} • Paid: +${formatPeso(manualUtangPaidBack)}</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">Cigarettes Sales</p>
               <p class="text-xl sm:text-2xl font-extrabold text-amber-700 mt-1">${formatPeso(netCigarettesSales)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Added: ${formatPeso(addedCigarettes)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Sales: ${formatPeso(cigarettesSales)} • Added: ${formatPeso(addedCigarettes)} • Exp: -${formatPeso(deductFromCigarettes)}</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">Softdrinks Sales</p>
               <p class="text-xl sm:text-2xl font-extrabold text-sky-700 mt-1">${formatPeso(netSoftdrinksSales)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Added: ${formatPeso(addedSoftdrinks)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Sales: ${formatPeso(softdrinksSales)} • Added: ${formatPeso(addedSoftdrinks)} • Exp: -${formatPeso(deductFromSoftdrinks)}</p>
             </div>
           </div>
 
