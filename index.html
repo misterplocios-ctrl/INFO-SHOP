@@ -565,6 +565,13 @@
     function navigateTo(viewId) {
       if (!appState) appState = loadState();
       appState.activeView = viewId;
+      if (viewId === 'reports') {
+        const today = getLocalDateStamp();
+        if (appState.reportLastOpenedDay !== today) {
+          appState.reportDate = today;
+          appState.reportLastOpenedDay = today;
+        }
+      }
       saveState();
       toggleSidebar(false);
       render();
@@ -1973,11 +1980,10 @@
     }
 
     function renderCashDrawerView() {
-      const today = getLocalDateStamp();
       const logs = appState.cashDrawerLogs || [];
-      const allTodaySales = getTodaySales();
-      const totalAllSalesAmount = allTodaySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
-      const todaySales = allTodaySales.filter(
+      const allCompletedSales = (appState.sales || []).filter(s => s.status !== 'voided');
+      const totalAllSalesAmount = allCompletedSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const cashSales = allCompletedSales.filter(
         s => String(s.paymentMethod || 'Cash').toLowerCase() === 'cash'
       );
 
@@ -1985,7 +1991,7 @@
       let softdrinksSales = 0;
       let rawCashPosSales = 0;
 
-      todaySales.forEach(sale => {
+      cashSales.forEach(sale => {
         const items = Array.isArray(sale.items) ? sale.items : [];
         let saleCig = 0;
         let saleSoft = 0;
@@ -2005,7 +2011,6 @@
         rawCashPosSales += (Number(sale.total) || 0);
       });
 
-      const todayLogs = logs.filter(l => isSameLocalDay(l, today));
       let addedCashPos = 0;
       let addedCigarettes = 0;
       let addedSoftdrinks = 0;
@@ -2015,7 +2020,7 @@
       let manualUtangOut = 0;
       let manualUtangPaidBack = 0;
 
-      todayLogs.forEach(entry => {
+      logs.forEach(entry => {
         const amt = Number(entry.amount) || 0;
         const cat = String(entry.category || '').toLowerCase();
         const type = String(entry.type || '').toLowerCase();
@@ -2891,6 +2896,7 @@
 
     function setReportDateFilter(val) {
       appState.reportDate = val || '';
+      appState.reportLastOpenedDay = getLocalDateStamp();
       saveState();
       render();
     }
@@ -2923,7 +2929,13 @@
     }
 
     function renderReportsView() {
-      const targetStamp = appState.reportDate || getLocalDateStamp();
+      const todayStamp = getLocalDateStamp();
+      if (appState.reportLastOpenedDay !== todayStamp) {
+        appState.reportDate = todayStamp;
+        appState.reportLastOpenedDay = todayStamp;
+        saveState();
+      }
+      const targetStamp = appState.reportDate || todayStamp;
       const daySales = (appState.sales || []).filter(s => s.status !== 'voided' && isSameLocalDay(s, targetStamp));
       const grossSales = daySales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
       const grossProfit = daySales.reduce((sum, s) => {
