@@ -813,34 +813,60 @@
       const baseLabel = prod.sellingLabel || prod.sellingMethod || 'Per Piece';
       const methods = Array.isArray(prod.sellingMethods) ? prod.sellingMethods : [];
 
-      let chosen = {
-        label: baseLabel,
-        qty: 1,
-        price: basePrice,
-        cost: baseCost
-      };
-
-      const sorted = [...methods]
+      const validTiers = methods
         .filter(m => Number(m.qty) > 0 && Number(m.price) > 0)
-        .sort((a, b) => Number(b.qty) - Number(a.qty));
+        .map(m => ({
+          label: m.label || baseLabel,
+          qty: Math.floor(Number(m.qty)),
+          price: Number(m.price),
+          cost: Number(m.cost) > 0 ? Number(m.cost) : baseCost * Number(m.qty)
+        }))
+        .sort((a, b) => b.qty - a.qty);
 
-      for (const m of sorted) {
-        if (qty >= Number(m.qty)) {
-          const perUnitPrice = Number(m.price) / Number(m.qty);
-          const perUnitCost = (Number(m.cost) || baseCost * Number(m.qty)) / Number(m.qty);
-          chosen = {
-            label: m.label || baseLabel,
-            qty: Number(m.qty),
-            price: perUnitPrice,
-            cost: perUnitCost
-          };
-          break;
+      if (validTiers.length === 0) {
+        return {
+          label: baseLabel,
+          qty: 1,
+          price: basePrice,
+          cost: baseCost,
+          lineTotal: basePrice * qty
+        };
+      }
+
+      let remaining = Math.max(0, Math.floor(Number(qty) || 0));
+      let totalLinePrice = 0;
+      let totalLineCost = 0;
+      let primaryLabel = baseLabel;
+      let matchedTierQty = 1;
+
+      for (const tier of validTiers) {
+        if (remaining >= tier.qty) {
+          const bundleCount = Math.floor(remaining / tier.qty);
+          remaining = remaining % tier.qty;
+          totalLinePrice += bundleCount * tier.price;
+          totalLineCost += bundleCount * tier.cost;
+          if (matchedTierQty === 1 && tier.qty > 1) {
+            primaryLabel = tier.label;
+            matchedTierQty = tier.qty;
+          }
         }
       }
 
+      if (remaining > 0) {
+        const smallestTier = validTiers[validTiers.length - 1];
+        const unitFallbackPrice = smallestTier.qty === 1 ? smallestTier.price : basePrice;
+        const unitFallbackCost = smallestTier.qty === 1 ? smallestTier.cost : baseCost;
+        totalLinePrice += remaining * unitFallbackPrice;
+        totalLineCost += remaining * unitFallbackCost;
+      }
+
+      const safeQty = Math.max(1, Number(qty) || 1);
       return {
-        ...chosen,
-        lineTotal: chosen.price * qty
+        label: primaryLabel,
+        qty: matchedTierQty,
+        price: totalLinePrice / safeQty,
+        cost: totalLineCost / safeQty,
+        lineTotal: totalLinePrice
       };
     }
 
