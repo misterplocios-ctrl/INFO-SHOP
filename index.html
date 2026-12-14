@@ -352,6 +352,7 @@
       productSearch: '',
       inventoryAlertsOnly: false,
       reportDate: '',
+      reportMonth: '',
       salesDate: '',
       gcashDate: '',
       reloadDate: '',
@@ -1206,7 +1207,8 @@
     }
 
     function updatePosChangeDisplay() {
-      const total = (appState.cart || []).reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 0), 0);
+      const rawTotal = (appState.cart || []).reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 0), 0);
+      const total = Math.round(rawTotal);
       const tendered = Number(document.getElementById('pos-tendered')?.value) || 0;
       const changeEl = document.getElementById('pos-change-amount');
       if (changeEl) {
@@ -1226,7 +1228,8 @@
       const paymentMethod = document.getElementById('pos-payment-method')?.value || 'Cash';
       const customerInput = (document.getElementById('pos-customer')?.value || '').trim();
       const tendered = Number(document.getElementById('pos-tendered')?.value) || 0;
-      const total = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+      const rawTotal = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
+      const total = Math.round(rawTotal);
 
       if (paymentMethod === 'Utang' && !customerInput) {
         showToast('Customer name is required for Utang.', 'error');
@@ -1311,7 +1314,8 @@
       });
 
       const cart = appState.cart || [];
-      const cartTotal = cart.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+      const rawCartTotal = cart.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
+      const cartTotal = Math.round(rawCartTotal);
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2739,6 +2743,33 @@
       render();
     }
 
+    function setReportMonthFilter(val) {
+      appState.reportMonth = val || '';
+      saveState();
+      render();
+    }
+
+    function getLocalMonthStamp(dateObj = new Date()) {
+      const yr = dateObj.getFullYear();
+      const mo = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return `${yr}-${mo}`;
+    }
+
+    function isSameLocalMonth(record, targetMonthStamp) {
+      if (!record || !targetMonthStamp) return false;
+      if (record.dayStamp && String(record.dayStamp).startsWith(targetMonthStamp)) return true;
+      if (record.timestamp) {
+        return getLocalMonthStamp(new Date(Number(record.timestamp))) === targetMonthStamp;
+      }
+      if (record.date) {
+        const parsed = new Date(record.date);
+        if (!isNaN(parsed.getTime())) {
+          return getLocalMonthStamp(parsed) === targetMonthStamp;
+        }
+      }
+      return false;
+    }
+
     function renderReportsView() {
       const targetStamp = appState.reportDate || getLocalDateStamp();
       const daySales = (appState.sales || []).filter(s => s.status !== 'voided' && isSameLocalDay(s, targetStamp));
@@ -2752,32 +2783,83 @@
       const dayExpenses = (appState.expenses || []).filter(e => isSameLocalDay(e, targetStamp)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
       const netIncome = grossProfit + dayGcashFee + dayReloadFee - dayExpenses;
 
+      const targetMonth = appState.reportMonth || getLocalMonthStamp();
+      const monthSales = (appState.sales || []).filter(s => s.status !== 'voided' && isSameLocalMonth(s, targetMonth));
+      const monthGrossSales = monthSales.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
+      const monthGrossProfit = monthSales.reduce((sum, s) => {
+        const pSum = (s.items || []).reduce((acc, it) => acc + (((Number(it.price) || 0) - (Number(it.cost) || 0)) * (Number(it.qty) || 0)), 0);
+        return sum + pSum;
+      }, 0);
+      const monthGcashFee = (appState.gcashTransactions || []).filter(g => isSameLocalMonth(g, targetMonth)).reduce((sum, g) => sum + (Number(g.fee) || 0), 0);
+      const monthReloadFee = (appState.reloadTransactions || []).filter(r => isSameLocalMonth(r, targetMonth)).reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+      const monthExpenses = (appState.expenses || []).filter(e => isSameLocalMonth(e, targetMonth)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+      const monthNetIncome = monthGrossProfit + monthGcashFee + monthReloadFee - monthExpenses;
+
       return `
-        <div class="space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Daily Summary Report</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Sales, service fees, expenses, and net income for the selected date.</p>
+        <div class="space-y-8">
+          <!-- Daily Summary Report -->
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Daily Summary Report</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Sales, service fees, expenses, and net income for the selected date.</p>
+              </div>
+              <input type="date" value="${escapeHtml(targetStamp)}" onchange="setReportDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
             </div>
-            <input type="date" value="${escapeHtml(targetStamp)}" onchange="setReportDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Gross Sales</p>
+                <p class="text-xl font-extrabold text-slate-900 mt-1">${formatPeso(grossSales)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">${daySales.length} transaction(s)</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Service Fees</p>
+                <p class="text-xl font-extrabold text-[#1976D2] mt-1">${formatPeso(dayGcashFee + dayReloadFee)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">GCash: ${formatPeso(dayGcashFee)} • E-Load: ${formatPeso(dayReloadFee)}</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Expenses</p>
+                <p class="text-xl font-extrabold text-rose-600 mt-1">${formatPeso(dayExpenses)}</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Net Income</p>
+                <p class="text-xl font-extrabold ${netIncome >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netIncome)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Sales Profit: ${formatPeso(grossProfit)}</p>
+              </div>
+            </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Gross Sales</p>
-              <p class="text-xl font-extrabold text-slate-900 mt-1">${formatPeso(grossSales)}</p>
+          <!-- Monthly Summary Report -->
+          <div class="space-y-4 pt-6 border-t border-slate-200">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Monthly Summary Report</h2>
+                <p class="text-xs sm:text-sm text-slate-500">Overall monthly sales, service fees, expenses, and net income.</p>
+              </div>
+              <input type="month" value="${escapeHtml(targetMonth)}" onchange="setReportMonthFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Service Fees</p>
-              <p class="text-xl font-extrabold text-[#1976D2] mt-1">${formatPeso(dayGcashFee + dayReloadFee)}</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Expenses</p>
-              <p class="text-xl font-extrabold text-rose-600 mt-1">${formatPeso(dayExpenses)}</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">Net Income</p>
-              <p class="text-xl font-extrabold ${netIncome >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(netIncome)}</p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Monthly Gross Sales</p>
+                <p class="text-xl font-extrabold text-slate-900 mt-1">${formatPeso(monthGrossSales)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">${monthSales.length} transaction(s)</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Monthly Service Fees</p>
+                <p class="text-xl font-extrabold text-[#1976D2] mt-1">${formatPeso(monthGcashFee + monthReloadFee)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">GCash: ${formatPeso(monthGcashFee)} • E-Load: ${formatPeso(monthReloadFee)}</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Monthly Expenses</p>
+                <p class="text-xl font-extrabold text-rose-600 mt-1">${formatPeso(monthExpenses)}</p>
+              </div>
+              <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+                <p class="text-[11px] font-semibold text-slate-500 uppercase">Monthly Net Income</p>
+                <p class="text-xl font-extrabold ${monthNetIncome >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(monthNetIncome)}</p>
+                <p class="text-[11px] text-slate-400 mt-1">Sales Profit: ${formatPeso(monthGrossProfit)}</p>
+              </div>
             </div>
           </div>
         </div>
