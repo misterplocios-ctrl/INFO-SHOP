@@ -225,20 +225,30 @@
   <div id="void-password-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">Void Transaction Password</h3>
+        <h3 id="password-modal-title" class="font-bold text-base text-slate-900">Void Transaction Password</h3>
         <button onclick="closeVoidPasswordModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">✕</button>
       </div>
       <form id="void-password-form" onsubmit="confirmVoidSaleWithPassword(event)" class="p-5 space-y-4">
         <input type="hidden" id="void-sale-id" />
-        <p class="text-xs text-slate-500">Enter the void password to void transaction <strong id="void-sale-label" class="text-slate-800"></strong>.</p>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
-          <input id="void-password-input" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
-          <p id="void-password-error" class="text-xs text-rose-600 font-medium mt-1 hidden">Incorrect password.</p>
+        <input type="hidden" id="pending-drawer-log-id" />
+        <div id="drawer-remove-confirm-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
+          <p id="drawer-remove-confirm-text" class="text-xs font-semibold text-amber-900"></p>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="closeVoidPasswordModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50">No, Keep</button>
+            <button type="button" onclick="proceedToDrawerRemovePassword()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Yes, Continue</button>
+          </div>
         </div>
-        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
-          <button type="button" onclick="closeVoidPasswordModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50">Cancel</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm">Confirm Void</button>
+        <div id="password-entry-section" class="space-y-4">
+          <p id="password-modal-desc" class="text-xs text-slate-500">Enter the void password to void transaction <strong id="void-sale-label" class="text-slate-800"></strong>.</p>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+            <input id="void-password-input" type="password" required placeholder="Enter password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <p id="void-password-error" class="text-xs text-rose-600 font-medium mt-1 hidden">Incorrect password.</p>
+          </div>
+          <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+            <button type="button" onclick="closeVoidPasswordModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-xs sm:text-sm font-semibold hover:bg-slate-50">Cancel</button>
+            <button id="password-modal-submit-btn" type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-sm">Confirm Void</button>
+          </div>
         </div>
       </form>
     </div>
@@ -342,6 +352,7 @@
       productSearch: '',
       inventoryAlertsOnly: false,
       reportDate: '',
+      salesDate: '',
       gcashDate: '',
       reloadDate: '',
       posCartBanner: null,
@@ -1581,7 +1592,12 @@
       const sale = idx !== -1 ? appState.sales[idx] : null;
       if (!sale) return;
       document.getElementById('void-sale-id').value = sale.id;
-      document.getElementById('void-sale-label').textContent = getSaleReceiptLabel(sale, idx);
+      document.getElementById('pending-drawer-log-id').value = '';
+      document.getElementById('drawer-remove-confirm-box').classList.add('hidden');
+      document.getElementById('password-entry-section').classList.remove('hidden');
+      document.getElementById('password-modal-title').textContent = 'Void Transaction Password';
+      document.getElementById('password-modal-desc').innerHTML = `Enter the void password to void transaction <strong id="void-sale-label" class="text-slate-800">${escapeHtml(getSaleReceiptLabel(sale, idx))}</strong>.`;
+      document.getElementById('password-modal-submit-btn').textContent = 'Confirm Void';
       document.getElementById('void-password-input').value = '';
       document.getElementById('void-password-error').classList.add('hidden');
       const modal = document.getElementById('void-password-modal');
@@ -1589,9 +1605,38 @@
       modal.classList.add('flex');
     }
 
+    function openRemoveDrawerPasswordModal(logId) {
+      const entry = (appState.cashDrawerLogs || []).find(c => c.id === logId);
+      if (!entry) return;
+      document.getElementById('void-sale-id').value = '';
+      document.getElementById('pending-drawer-log-id').value = entry.id;
+      document.getElementById('password-modal-title').textContent = 'Confirm Cash Drawer Remove';
+      document.getElementById('drawer-remove-confirm-text').textContent = `Are you sure you want to remove ${entry.category || entry.type || 'Cash Entry'} (${formatPeso(entry.amount)})?`;
+      document.getElementById('drawer-remove-confirm-box').classList.remove('hidden');
+      document.getElementById('password-entry-section').classList.add('hidden');
+      document.getElementById('password-modal-desc').innerHTML = `Enter password to remove <strong class="text-slate-800">${escapeHtml(entry.category || entry.type || 'Cash Entry')} (${formatPeso(entry.amount)})</strong>.`;
+      document.getElementById('password-modal-submit-btn').textContent = 'Confirm Remove';
+      document.getElementById('void-password-input').value = '';
+      document.getElementById('void-password-error').classList.add('hidden');
+      const modal = document.getElementById('void-password-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function proceedToDrawerRemovePassword() {
+      document.getElementById('drawer-remove-confirm-box').classList.add('hidden');
+      document.getElementById('password-entry-section').classList.remove('hidden');
+      document.getElementById('password-modal-title').textContent = 'Remove Cash Drawer Entry Password';
+      document.getElementById('void-password-input')?.focus();
+    }
+
     function closeVoidPasswordModal() {
       const modal = document.getElementById('void-password-modal');
       if (!modal) return;
+      document.getElementById('void-sale-id').value = '';
+      document.getElementById('pending-drawer-log-id').value = '';
+      document.getElementById('drawer-remove-confirm-box')?.classList.add('hidden');
+      document.getElementById('password-entry-section')?.classList.remove('hidden');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
@@ -1599,11 +1644,21 @@
     function confirmVoidSaleWithPassword(event) {
       event.preventDefault();
       const saleId = document.getElementById('void-sale-id')?.value || '';
+      const drawerLogId = document.getElementById('pending-drawer-log-id')?.value || '';
       const entered = (document.getElementById('void-password-input')?.value || '').trim();
       const expected = (appState.voidPassword || '').trim() || '1234';
 
       if (entered !== expected) {
         document.getElementById('void-password-error')?.classList.remove('hidden');
+        return;
+      }
+
+      if (drawerLogId) {
+        appState.cashDrawerLogs = (appState.cashDrawerLogs || []).filter(c => c.id !== drawerLogId);
+        saveState();
+        showToast('Cash drawer entry removed.', 'info');
+        closeVoidPasswordModal();
+        render();
         return;
       }
 
@@ -1623,13 +1678,37 @@
       render();
     }
 
+    function setSalesDateFilter(val) {
+      appState.salesDate = val || '';
+      saveState();
+      render();
+    }
+
     function renderSalesView() {
-      const sales = appState.sales || [];
+      const selectedDate = appState.salesDate || '';
+      const allSales = appState.sales || [];
+      const sales = selectedDate
+        ? allSales.filter(s => isSameLocalDay(s, selectedDate))
+        : allSales;
+
       return `
         <div class="space-y-5">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Sales History</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Click any transaction to view receipt or void.</p>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Sales History</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Click any transaction to view receipt or void.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="date"
+                value="${escapeHtml(selectedDate)}"
+                onchange="setSalesDateFilter(this.value)"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
+              />
+              ${selectedDate ? `
+                <button type="button" onclick="setSalesDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">All Dates</button>
+              ` : ''}
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1647,7 +1726,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${sales.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No sales recorded yet.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">${selectedDate ? 'No sales found for this date.' : 'No sales recorded yet.'}</td></tr>
                   ` : sales.map((s, idx) => {
                     const voided = s.status === 'voided';
                     return `
@@ -1813,10 +1892,7 @@
     }
 
     function deleteCashDrawerEntry(id) {
-      appState.cashDrawerLogs = (appState.cashDrawerLogs || []).filter(c => c.id !== id);
-      saveState();
-      showToast('Entry removed.', 'info');
-      render();
+      openRemoveDrawerPasswordModal(id);
     }
 
     function renderCashDrawerView() {
@@ -1918,7 +1994,6 @@
                 <p class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">${formatPeso(netCashPosSales)}</p>
                 <p class="text-xs text-slate-400 mt-1">Net of cigarettes, softdrinks & Cash POS expenses</p>
               </div>
-              <button type="button" onclick="quickAddCashToCategory('Cash POS')" class="w-full py-2 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition">+ Add Cash to POS</button>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
               <div>
@@ -1926,7 +2001,6 @@
                 <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(adjustedCigarettesSales)}</p>
                 <p class="text-xs text-slate-400 mt-1">Cash sales today (plus added cash, less expenses)</p>
               </div>
-              <button type="button" onclick="quickAddCashToCategory('Cigarettes')" class="w-full py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-800 text-xs font-bold transition">+ Add Cash to Cigarettes</button>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between gap-3">
               <div>
@@ -1934,7 +2008,6 @@
                 <p class="text-xl sm:text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(adjustedSoftdrinksSales)}</p>
                 <p class="text-xs text-slate-400 mt-1">Cash sales today (plus added cash, less expenses)</p>
               </div>
-              <button type="button" onclick="quickAddCashToCategory('Softdrinks')" class="w-full py-2 px-3 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1976D2] text-xs font-bold transition">+ Add Cash to Softdrinks</button>
             </div>
           </div>
 
