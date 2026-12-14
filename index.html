@@ -2440,24 +2440,46 @@
       event.preventDefault();
       const title = (document.getElementById('exp-title')?.value || '').trim();
       const amount = Number(document.getElementById('exp-amount')?.value) || 0;
+      const source = (document.getElementById('exp-source')?.value || 'Cash POS').trim();
       if (!title || amount <= 0) return;
 
       const now = new Date();
+      const dayStamp = getLocalDateStamp(now);
+      const expenseId = 'EXP-' + now.getTime();
       appState.expenses.unshift({
-        id: 'EXP-' + now.getTime(),
+        id: expenseId,
         title,
         amount,
-        dayStamp: getLocalDateStamp(now),
+        source,
+        dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
       });
+
+      appState.cashDrawerLogs = appState.cashDrawerLogs || [];
+      appState.cashDrawerLogs.unshift({
+        id: 'CDR-' + now.getTime() + '-EXP',
+        expenseId,
+        type: 'Expense',
+        category: source,
+        amount,
+        note: `Expense (${source}): ${title}`,
+        dayStamp,
+        timestamp: now.getTime(),
+        date: now.toLocaleDateString()
+      });
+
       saveState();
-      showToast('Expense recorded.', 'success');
+      showToast(`Expense added & deducted from ${source}.`, 'success');
       render();
     }
 
     function deleteExpenseEntry(id) {
+      const target = (appState.expenses || []).find(e => e.id === id);
       appState.expenses = (appState.expenses || []).filter(e => e.id !== id);
+      if (target) {
+        appState.cashDrawerLogs = (appState.cashDrawerLogs || []).filter(c => c.expenseId !== id);
+      }
       saveState();
       showToast('Expense removed.', 'info');
       render();
@@ -2469,10 +2491,15 @@
         <div class="space-y-5">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Store Expenses</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Track bills, supplies, and daily store expenses.</p>
+            <p class="text-xs sm:text-sm text-slate-500">Track bills, supplies, and choose whether expenses deduct from Cash POS, Softdrinks, or Cigarettes.</p>
           </div>
-          <form onsubmit="addExpenseEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <form onsubmit="addExpenseEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input id="exp-title" type="text" required placeholder="Expense description *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="exp-source" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+              <option value="Cash POS">Cash POS</option>
+              <option value="Softdrinks">Softdrinks</option>
+              <option value="Cigarettes">Cigarettes</option>
+            </select>
             <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Add Expense</button>
           </form>
@@ -2483,17 +2510,19 @@
                   <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <th class="py-3 px-4">Date</th>
                     <th class="py-3 px-4">Description</th>
+                    <th class="py-3 px-4">Deduct From</th>
                     <th class="py-3 px-4 text-right">Amount</th>
                     <th class="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${list.length === 0 ? `
-                    <tr><td colspan="4" class="py-8 text-center text-slate-400">No expenses logged yet.</td></tr>
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No expenses logged yet.</td></tr>
                   ` : list.map(e => `
                     <tr class="hover:bg-slate-50">
                       <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(e.date || '-')}</td>
                       <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(e.title)}</td>
+                      <td class="py-3 px-4 text-xs font-bold text-slate-700">${escapeHtml(e.source || 'Cash POS')}</td>
                       <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(e.amount)}</td>
                       <td class="py-3 px-4 text-center">
                         <button type="button" onclick="deleteExpenseEntry('${escapeJsArg(e.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
