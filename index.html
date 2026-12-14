@@ -2104,36 +2104,29 @@
     // =========================================================================
     // UTANG TRACKER VIEW, MODAL & SETTLEMENT
     // =========================================================================
+    let activeUtangModalCustomer = '';
+
     function resolveUtangTakenItems(utangEntry) {
       if (!utangEntry) return [];
       if (Array.isArray(utangEntry.items) && utangEntry.items.length > 0) {
         return utangEntry.items;
       }
-
-      const sales = appState.sales || [];
-      let linkedSale = utangEntry.saleId
-        ? sales.find(s => s.id === utangEntry.saleId)
-        : null;
-
-      if (!linkedSale) {
-        const custLower = String(utangEntry.customerName || '').trim().toLowerCase();
-        const amt = Number(utangEntry.amount) || 0;
-        const receiptMatch = String(utangEntry.note || '').match(/\((OR-\d+)\)/i);
-        const receiptNo = receiptMatch ? receiptMatch[1].toUpperCase() : '';
-
-        linkedSale = sales.find(s => {
-          if (receiptNo && String(s.receiptNo || '').toUpperCase() === receiptNo) return true;
-          const sameCust = String(s.customer || '').trim().toLowerCase() === custLower;
-          const isUtangSale = String(s.paymentMethod || '').toLowerCase() === 'utang';
-          const sameAmt = Math.abs((Number(s.total) || 0) - amt) < 0.01;
-          const closeTime = utangEntry.timestamp && s.timestamp
-            ? Math.abs(Number(s.timestamp) - Number(utangEntry.timestamp)) < 15000
-            : (utangEntry.dayStamp && s.dayStamp ? utangEntry.dayStamp === s.dayStamp : false);
-          return sameCust && isUtangSale && sameAmt && closeTime;
-        });
+      if (utangEntry.saleId) {
+        const linkedSale = (appState.sales || []).find(s => s.id === utangEntry.saleId);
+        if (linkedSale && Array.isArray(linkedSale.items) && linkedSale.items.length > 0) {
+          return linkedSale.items;
+        }
       }
-
-      return linkedSale && Array.isArray(linkedSale.items) ? linkedSale.items : [];
+      const noteText = String(utangEntry.note || '');
+      const orMatch = noteText.match(/\((OR-\d+)\)/i);
+      if (orMatch) {
+        const receiptCode = orMatch[1].toUpperCase();
+        const saleByOr = (appState.sales || []).find(s => String(s.receiptNo || '').toUpperCase() === receiptCode);
+        if (saleByOr && Array.isArray(saleByOr.items) && saleByOr.items.length > 0) {
+          return saleByOr.items;
+        }
+      }
+      return [];
     }
 
     function addManualUtang(event) {
@@ -2146,29 +2139,33 @@
       const now = new Date();
       const dayStamp = getLocalDateStamp(now);
       const utangId = 'UTG-' + now.getTime();
+      const isManualCash = !note;
+
       appState.utang.unshift({
         id: utangId,
         customerName,
         amount,
         note: note || 'Manual Cash Utang',
-        isManualCash: true,
+        isManualCash,
         dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
       });
 
-      appState.cashDrawerLogs = appState.cashDrawerLogs || [];
-      appState.cashDrawerLogs.unshift({
-        id: 'CDR-' + now.getTime() + '-UTG',
-        utangId,
-        type: 'Manual Utang',
-        category: 'Manual Utang',
-        amount,
-        note: `Manual Utang (${customerName})${note ? ' - ' + note : ''}`,
-        dayStamp,
-        timestamp: now.getTime(),
-        date: now.toLocaleDateString()
-      });
+      if (isManualCash) {
+        appState.cashDrawerLogs = appState.cashDrawerLogs || [];
+        appState.cashDrawerLogs.unshift({
+          id: 'CDR-' + now.getTime() + '-UTG',
+          utangId,
+          type: 'Manual Utang',
+          category: 'Manual Utang',
+          amount,
+          note: `Manual Cash Utang (${customerName})`,
+          dayStamp,
+          timestamp: now.getTime(),
+          date: now.toLocaleDateString()
+        });
+      }
 
       if (!(appState.customers || []).some(c => String(c.name || '').toLowerCase() === customerName.toLowerCase())) {
         appState.customers.unshift({
@@ -2180,11 +2177,85 @@
       }
 
       saveState();
-      showToast(`Manual utang for ${customerName} added & deducted from Cash POS.`, 'success');
+      showToast('Utang entry added!', 'success');
       render();
     }
 
-    let activeUtangModalCustomer = '';
+    function recordManualUtangReturnToDrawer(entry, paidAmount = null) {
+      if (!entry) return;
+      const isManual = Boolean(entry.isManualCash) || (!entry.saleId && String(entry.note || '').toLowerCase().includes('manual cash utang'));
+      if (!isManual) return;
+
+      const amt = paidAmount !== null ? Number(paidAmount) : (Number(entry.amount) || 0);
+      if (amt <= 0) return;
+
+      const now = new Date();
+      appState.cashDrawerLogs = appState.cashDrawerLogs || [];
+      appState.cashDrawerLogs.unshift({
+        id: 'CDR-' + now.getTime() + '-PAY',
+        utangId: entry.id,
+        type: 'Utang Payment',
+        category: 'Utang Payment',
+        amount: amt,
+        note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
+        dayStamp: getLocalDateStamp(now),
+        timestamp: now.getTime(),
+        date: now.toLocaleDateString()
+      });
+    }
+
+    function payPartialUtangForCustomer(customerName) {
+      const inputEl = document.getElementById('utang-partial-amount');
+      const rawAmt = Number(inputEl?.value) || 0;
+      const key = String(customerName || '').trim().toLowerCase();
+      const entries = (appState.utang || []).filter(u => String(u.customerName || '').trim().toLowerCase() === key);
+      const totalBalance = entries.reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+
+      if (rawAmt <= 0) {
+        showToast('Maglagay ng valid na partial payment amount.', 'error');
+        inputEl?.focus();
+        return;
+      }
+
+      if (rawAmt > totalBalance + 0.0001) {
+        showToast(`Ang partial payment ay hindi dapat lumampas sa ${formatPeso(totalBalance)}.`, 'error');
+        return;
+      }
+
+      let remainingPayment = rawAmt;
+      const updatedUtang = [];
+
+      for (const entry of appState.utang || []) {
+        const isTarget = String(entry.customerName || '').trim().toLowerCase() === key;
+        if (!isTarget || remainingPayment <= 0) {
+          updatedUtang.push(entry);
+          continue;
+        }
+
+        const currentAmt = Number(entry.amount) || 0;
+        if (remainingPayment >= currentAmt - 0.0001) {
+          recordManualUtangReturnToDrawer(entry, currentAmt);
+          remainingPayment -= currentAmt;
+        } else {
+          const paidPart = remainingPayment;
+          const newBalance = Math.max(0, Number((currentAmt - paidPart).toFixed(2)));
+          recordManualUtangReturnToDrawer(entry, paidPart);
+          remainingPayment = 0;
+          updatedUtang.push({
+            ...entry,
+            amount: newBalance
+          });
+        }
+      }
+
+      appState.utang = updatedUtang;
+      saveState();
+      showToast(`Partial payment na ${formatPeso(rawAmt)} naitala para kay ${customerName}!`, 'success');
+      if (activeUtangModalCustomer) {
+        openUtangDetailsModal(activeUtangModalCustomer);
+      }
+      render();
+    }
 
     function openUtangDetailsModal(customerName) {
       activeUtangModalCustomer = customerName;
@@ -2258,8 +2329,18 @@
         }).join('');
 
       footerEl.innerHTML = `
-        <button type="button" onclick="closeUtangDetailsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">Close</button>
-        ${total > 0 ? `<button type="button" onclick="settleAllUtangForCustomer('${escapeJsArg(customerName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Settle All (${formatPeso(total)})</button>` : ''}
+        <div class="w-full space-y-2.5">
+          ${total > 0 ? `
+            <div class="flex items-center gap-2">
+              <input id="utang-partial-amount" type="number" step="0.01" min="0.01" max="${total}" placeholder="Partial payment (₱)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+              <button type="button" onclick="payPartialUtangForCustomer('${escapeJsArg(customerName)}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shrink-0">Partial Pay</button>
+            </div>
+          ` : ''}
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="closeUtangDetailsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">Close</button>
+            ${total > 0 ? `<button type="button" onclick="settleAllUtangForCustomer('${escapeJsArg(customerName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Settle All (${formatPeso(total)})</button>` : ''}
+          </div>
+        </div>
       `;
 
       modal.classList.remove('hidden');
@@ -2267,33 +2348,11 @@
     }
 
     function closeUtangDetailsModal() {
+      activeUtangModalCustomer = '';
       const modal = document.getElementById('utang-details-modal');
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-    }
-
-    function recordManualUtangReturnToDrawer(entry) {
-      if (!entry) return;
-      const isManual = Boolean(entry.isManualCash) || (!entry.saleId && String(entry.note || '').toLowerCase().includes('manual cash utang'));
-      if (!isManual) return;
-
-      const amt = Number(entry.amount) || 0;
-      if (amt <= 0) return;
-
-      const now = new Date();
-      appState.cashDrawerLogs = appState.cashDrawerLogs || [];
-      appState.cashDrawerLogs.unshift({
-        id: 'CDR-' + now.getTime() + '-PAY',
-        utangId: entry.id,
-        type: 'Utang Payment',
-        category: 'Utang Payment',
-        amount: amt,
-        note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
-        dayStamp: getLocalDateStamp(now),
-        timestamp: now.getTime(),
-        date: now.toLocaleDateString()
-      });
     }
 
     function settleSingleUtangEntry(utangId) {
