@@ -1232,9 +1232,29 @@
       render();
     }
 
+    function getPosCartTotals() {
+      const rawSubtotal = (appState.cart || []).reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 0), 0);
+      const subtotal = Math.round(rawSubtotal);
+      const discountInput = document.getElementById('pos-discount');
+      const discount = Math.max(0, Math.min(subtotal, Number(discountInput ? discountInput.value : (appState.posDiscount || 0)) || 0));
+      const total = Math.max(0, Math.round(subtotal - discount));
+      return { subtotal, discount, total };
+    }
+
+    function updatePosDiscountDisplay() {
+      const discountInput = document.getElementById('pos-discount');
+      const rawVal = Math.max(0, Number(discountInput?.value) || 0);
+      appState.posDiscount = rawVal;
+      const { total } = getPosCartTotals();
+      const totalEl = document.getElementById('pos-cart-total');
+      if (totalEl) {
+        totalEl.textContent = formatPeso(total);
+      }
+      updatePosChangeDisplay();
+    }
+
     function updatePosChangeDisplay() {
-      const rawTotal = (appState.cart || []).reduce((s, c) => s + (Number(c.price) || 0) * (Number(c.qty) || 0), 0);
-      const total = Math.round(rawTotal);
+      const { total } = getPosCartTotals();
       const tendered = Number(document.getElementById('pos-tendered')?.value) || 0;
       const changeEl = document.getElementById('pos-change-amount');
       if (changeEl) {
@@ -1254,8 +1274,7 @@
       const paymentMethod = document.getElementById('pos-payment-method')?.value || 'Cash';
       const customerInput = (document.getElementById('pos-customer')?.value || '').trim();
       const tendered = Number(document.getElementById('pos-tendered')?.value) || 0;
-      const rawTotal = cart.reduce((sum, item) => sum + (Number(item.price) || 0) * (Number(item.qty) || 0), 0);
-      const total = Math.round(rawTotal);
+      const { subtotal, discount, total } = getPosCartTotals();
 
       if (paymentMethod === 'Utang' && !customerInput) {
         showToast('Customer name is required for Utang.', 'error');
@@ -1283,6 +1302,8 @@
         customer: customerInput || 'Walk-in',
         paymentMethod,
         items: cloneState(cart),
+        subtotal,
+        discount,
         total,
         tendered: paymentMethod === 'Cash' ? (tendered || total) : total,
         change: paymentMethod === 'Cash' && tendered > total ? (tendered - total) : 0,
@@ -1301,7 +1322,7 @@
           saleId: saleRecord.id,
           customerName: customerInput,
           amount: total,
-          note: `${itemSummary} (${receiptNo})`,
+          note: `${itemSummary}${discount > 0 ? ` (Discount: ${formatPeso(discount)})` : ''} (${receiptNo})`,
           items: cloneState(cart),
           dayStamp: getLocalDateStamp(now),
           timestamp: now.getTime(),
@@ -1319,6 +1340,7 @@
       }
 
       appState.cart = [];
+      appState.posDiscount = 0;
       saveState();
       showToast(`Sale completed (${receiptNo})!`, 'success');
       render();
@@ -1341,7 +1363,9 @@
 
       const cart = appState.cart || [];
       const rawCartTotal = cart.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 0), 0);
-      const cartTotal = Math.round(rawCartTotal);
+      const cartSubtotal = Math.round(rawCartTotal);
+      const savedDiscount = Math.max(0, Math.min(cartSubtotal, Number(appState.posDiscount) || 0));
+      const cartTotal = Math.max(0, Math.round(cartSubtotal - savedDiscount));
 
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1435,7 +1459,7 @@
               <form onsubmit="completePosCheckout(event)" class="space-y-3 pt-3 border-t border-slate-100">
                 <div class="flex items-center justify-between text-base font-extrabold text-slate-900">
                   <span>Total</span>
-                  <span class="text-[#1976D2] text-xl">${formatPeso(cartTotal)}</span>
+                  <span id="pos-cart-total" class="text-[#1976D2] text-xl">${formatPeso(cartTotal)}</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -1453,7 +1477,11 @@
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-2 items-end">
+                <div class="grid grid-cols-3 gap-2 items-end">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Discount (₱)</label>
+                    <input id="pos-discount" type="number" step="1" min="0" value="${savedDiscount > 0 ? savedDiscount : ''}" oninput="updatePosDiscountDisplay()" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                  </div>
                   <div>
                     <label class="block text-[11px] font-semibold text-slate-600 mb-1">Cash Tendered (₱)</label>
                     <input id="pos-tendered" type="number" step="0.01" min="0" oninput="updatePosChangeDisplay()" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
@@ -1589,6 +1617,16 @@
           `).join('')}
         </div>
         <div class="border-t border-dashed border-slate-300 pt-3 space-y-1 text-xs">
+          ${Number(sale.discount) > 0 ? `
+            <div class="flex justify-between text-slate-500">
+              <span>Subtotal</span>
+              <span>${formatPeso(sale.subtotal || ((Number(sale.total) || 0) + (Number(sale.discount) || 0)))}</span>
+            </div>
+            <div class="flex justify-between text-rose-600 font-semibold">
+              <span>Discount</span>
+              <span>-${formatPeso(sale.discount)}</span>
+            </div>
+          ` : ''}
           <div class="flex justify-between font-extrabold text-sm text-slate-900">
             <span>Total</span>
             <span>${formatPeso(sale.total)}</span>
