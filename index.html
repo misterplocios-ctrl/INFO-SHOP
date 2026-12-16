@@ -350,6 +350,7 @@
       posCategory: 'All',
       posSearch: '',
       productSearch: '',
+      utangSearch: '',
       inventoryAlertsOnly: false,
       reportDate: '',
       reportMonth: '',
@@ -2021,9 +2022,13 @@
       let addedCashPos = 0;
       let addedCigarettes = 0;
       let addedSoftdrinks = 0;
+      let addedGcash = 0;
+      let addedGcashOnline = 0;
       let deductFromCashPos = 0;
       let deductFromCigarettes = 0;
       let deductFromSoftdrinks = 0;
+      let deductFromGcash = 0;
+      let deductFromGcashOnline = 0;
       let manualUtangOut = 0;
       let manualUtangPaidBack = 0;
 
@@ -2039,21 +2044,51 @@
         } else if (type === 'expense' || type === 'deduct') {
           if (cat.includes('cig')) deductFromCigarettes += amt;
           else if (cat.includes('soft')) deductFromSoftdrinks += amt;
+          else if (cat.includes('online')) deductFromGcashOnline += amt;
+          else if (cat.includes('gcash')) deductFromGcash += amt;
           else deductFromCashPos += amt;
         } else {
           if (cat.includes('cig')) addedCigarettes += amt;
           else if (cat.includes('soft')) addedSoftdrinks += amt;
+          else if (cat.includes('online')) addedGcashOnline += amt;
+          else if (cat.includes('gcash')) addedGcash += amt;
           else addedCashPos += amt;
         }
       });
 
+      let gcashTxNet = 0;
+      let gcashOnlineCashIn = 0;
+      let gcashCashPosOffset = 0;
+      (appState.gcashTransactions || []).forEach(g => {
+        const amt = Number(g.amount) || 0;
+        const fee = Number(g.fee) || 0;
+        const txType = String(g.type || '').toLowerCase();
+        if (txType === 'cash in') {
+          gcashTxNet += amt + fee;
+          gcashOnlineCashIn += amt;
+          gcashCashPosOffset -= amt;
+        } else if (txType === 'cash out') {
+          gcashTxNet -= (amt + fee);
+          gcashCashPosOffset += amt;
+        }
+      });
+
+      let reloadGcashAdd = 0;
+      (appState.reloadTransactions || []).forEach(r => {
+        const amt = Number(r.amount) || 0;
+        const fee = Number(r.fee) || 0;
+        reloadGcashAdd += amt + fee;
+      });
+
       const baseCashPosOnly = Math.max(0, rawCashPosSales - cigarettesSales - softdrinksSales);
       const netCashPosSales =
-        baseCashPosOnly + addedCashPos - deductFromCashPos - manualUtangOut + manualUtangPaidBack;
+        baseCashPosOnly + addedCashPos - deductFromCashPos - manualUtangOut + manualUtangPaidBack + gcashCashPosOffset;
       const netCigarettesSales = cigarettesSales + addedCigarettes - deductFromCigarettes;
       const netSoftdrinksSales = softdrinksSales + addedSoftdrinks - deductFromSoftdrinks;
+      const netGcashMoney = gcashTxNet + reloadGcashAdd + addedGcash - deductFromGcash;
+      const netGcashOnlineMoney = gcashOnlineCashIn + addedGcashOnline - deductFromGcashOnline;
       const overallTotalCash =
-        netCashPosSales + netCigarettesSales + netSoftdrinksSales;
+        netCashPosSales + netCigarettesSales + netSoftdrinksSales + netGcashMoney + netGcashOnlineMoney;
 
       return `
         <div class="space-y-5">
@@ -2070,7 +2105,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">Cash POS Sales</p>
               <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(netCashPosSales)}</p>
@@ -2087,6 +2122,16 @@
               <p class="text-xl sm:text-2xl font-extrabold text-sky-700 mt-1">${formatPeso(netSoftdrinksSales)}</p>
               <p class="text-[11px] text-slate-400 mt-1">Sales: ${formatPeso(softdrinksSales)} • Added: ${formatPeso(addedSoftdrinks)} • Exp: -${formatPeso(deductFromSoftdrinks)}</p>
             </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Money</p>
+              <p class="text-xl sm:text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(netGcashMoney)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">GCash Net: ${formatPeso(gcashTxNet + reloadGcashAdd)} • Added: ${formatPeso(addedGcash)} • Exp: -${formatPeso(deductFromGcash)}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Online Money</p>
+              <p class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">${formatPeso(netGcashOnlineMoney)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Cash In: ${formatPeso(gcashOnlineCashIn)} • Added: ${formatPeso(addedGcashOnline)} • Exp: -${formatPeso(deductFromGcashOnline)}</p>
+            </div>
           </div>
 
           <form onsubmit="addCashDrawerEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -2096,6 +2141,8 @@
                 <option value="Cash POS">Cash POS</option>
                 <option value="Cigarettes">Cigarettes</option>
                 <option value="Softdrinks">Softdrinks</option>
+                <option value="GCash Money">GCash Money</option>
+                <option value="GCash Online Money">GCash Online Money</option>
               </select>
             </div>
             <div>
@@ -2431,9 +2478,20 @@
       render();
     }
 
+    function setUtangSearch(val) {
+      appState.utangSearch = val || '';
+      render();
+      const input = document.getElementById('utang-search-input');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    }
+
     function renderUtangView() {
       const entries = appState.utang || [];
       const totalUtang = getTotalUtang();
+      const search = (appState.utangSearch || '').trim().toLowerCase();
 
       const groupedMap = new Map();
       entries.forEach(u => {
@@ -2468,7 +2526,11 @@
         }
       });
 
-      const groupedList = Array.from(groupedMap.values());
+      const groupedList = Array.from(groupedMap.values()).filter(g =>
+        !search ||
+        String(g.customerName || '').toLowerCase().includes(search) ||
+        g.takenItems.some(it => String(it.label || '').toLowerCase().includes(search))
+      );
 
       return `
         <div class="space-y-5">
@@ -2494,6 +2556,15 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Add Utang</button>
           </form>
 
+          <input
+            id="utang-search-input"
+            type="text"
+            value="${escapeHtml(appState.utangSearch || '')}"
+            oninput="setUtangSearch(this.value)"
+            placeholder="Search customer name or taken item..."
+            class="w-full sm:max-w-md px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+          />
+
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
@@ -2509,7 +2580,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${groupedList.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No open utang balances.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">${search ? 'No matching customer utang found.' : 'No open utang balances.'}</td></tr>
                   ` : groupedList.map(g => `
                     <tr onclick="openUtangDetailsModal('${escapeJsArg(g.customerName)}')" class="hover:bg-slate-50 cursor-pointer">
                       <td class="py-3 px-4 font-bold text-slate-800 align-top">
@@ -2600,7 +2671,7 @@
         <div class="space-y-5">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Store Expenses</h2>
-            <p class="text-xs sm:text-sm text-slate-500">Track bills, supplies, and choose whether expenses deduct from Cash POS, Softdrinks, or Cigarettes.</p>
+            <p class="text-xs sm:text-sm text-slate-500">Track bills, supplies, and choose whether expenses deduct from Cash POS, Softdrinks, Cigarettes, or GCash.</p>
           </div>
           <form onsubmit="addExpenseEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
             <input id="exp-title" type="text" required placeholder="Expense description *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
@@ -2608,6 +2679,8 @@
               <option value="Cash POS">Cash POS</option>
               <option value="Softdrinks">Softdrinks</option>
               <option value="Cigarettes">Cigarettes</option>
+              <option value="GCash Money">GCash Money</option>
+              <option value="GCash Online Money">GCash Online Money</option>
             </select>
             <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Add Expense</button>
@@ -2966,6 +3039,34 @@
       const monthExpenses = (appState.expenses || []).filter(e => isSameLocalMonth(e, targetMonth)).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
       const monthNetIncome = monthGrossProfit + monthGcashFee + monthReloadFee - monthExpenses;
 
+      function getTopBestSellingProducts(salesList) {
+        const productMap = new Map();
+        (salesList || []).forEach(sale => {
+          (sale.items || []).forEach(it => {
+            const key = String(it.productId || it.name || '').trim().toLowerCase();
+            if (!key) return;
+            if (!productMap.has(key)) {
+              productMap.set(key, {
+                name: it.name || 'Unnamed Product',
+                qtySold: 0,
+                totalRevenue: 0
+              });
+            }
+            const entry = productMap.get(key);
+            const qty = Number(it.qty) || 0;
+            const price = Number(it.price) || 0;
+            entry.qtySold += qty;
+            entry.totalRevenue += qty * price;
+          });
+        });
+        return Array.from(productMap.values())
+          .sort((a, b) => (b.qtySold - a.qtySold) || (b.totalRevenue - a.totalRevenue))
+          .slice(0, 10);
+      }
+
+      const topDailyProducts = getTopBestSellingProducts(daySales);
+      const topMonthlyProducts = getTopBestSellingProducts(monthSales);
+
       return `
         <div class="space-y-8">
           <!-- Daily Summary Report -->
@@ -2999,6 +3100,38 @@
                 <p class="text-[11px] text-slate-400 mt-1">Sales Profit: ${formatPeso(grossProfit)}</p>
               </div>
             </div>
+
+            <!-- Top 10 Daily Best-Selling Products -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Top 10 Daily Best-Selling Products</h3>
+                <span class="text-xs font-semibold text-slate-400">${escapeHtml(targetStamp)}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                      <th class="py-2.5 px-4 w-14">Rank</th>
+                      <th class="py-2.5 px-4">Product Name</th>
+                      <th class="py-2.5 px-4 text-center">Qty Sold</th>
+                      <th class="py-2.5 px-4 text-right">Total Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${topDailyProducts.length === 0 ? `
+                      <tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">No product sales recorded for this date.</td></tr>
+                    ` : topDailyProducts.map((item, idx) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 font-extrabold text-[#1976D2]">#${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
+                        <td class="py-2.5 px-4 text-center font-bold text-slate-700">${item.qtySold}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">${formatPeso(item.totalRevenue)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           <!-- Monthly Summary Report -->
@@ -3030,6 +3163,38 @@
                 <p class="text-[11px] font-semibold text-slate-500 uppercase">Monthly Net Income</p>
                 <p class="text-xl font-extrabold ${monthNetIncome >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1">${formatPeso(monthNetIncome)}</p>
                 <p class="text-[11px] text-slate-400 mt-1">Sales Profit: ${formatPeso(monthGrossProfit)}</p>
+              </div>
+            </div>
+
+            <!-- Top 10 Monthly Best-Selling Products -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Top 10 Monthly Best-Selling Products</h3>
+                <span class="text-xs font-semibold text-slate-400">${escapeHtml(targetMonth)}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                      <th class="py-2.5 px-4 w-14">Rank</th>
+                      <th class="py-2.5 px-4">Product Name</th>
+                      <th class="py-2.5 px-4 text-center">Qty Sold</th>
+                      <th class="py-2.5 px-4 text-right">Total Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 text-sm">
+                    ${topMonthlyProducts.length === 0 ? `
+                      <tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">No product sales recorded for this month.</td></tr>
+                    ` : topMonthlyProducts.map((item, idx) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 font-extrabold text-[#1976D2]">#${idx + 1}</td>
+                        <td class="py-2.5 px-4 font-semibold text-slate-800">${escapeHtml(item.name)}</td>
+                        <td class="py-2.5 px-4 text-center font-bold text-slate-700">${item.qtySold}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">${formatPeso(item.totalRevenue)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
