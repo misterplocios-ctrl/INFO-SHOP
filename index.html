@@ -2031,6 +2031,7 @@
       let deductFromGcashOnline = 0;
       let manualUtangOut = 0;
       let manualUtangPaidBack = 0;
+      const todayStamp = getLocalDateStamp();
 
       logs.forEach(entry => {
         const amt = Number(entry.amount) || 0;
@@ -2042,6 +2043,7 @@
         } else if (type === 'utang payment' || cat === 'utang payment') {
           manualUtangPaidBack += amt;
         } else if (type === 'expense' || type === 'deduct') {
+          if (!isSameLocalDay(entry, todayStamp)) return;
           if (cat.includes('cig')) deductFromCigarettes += amt;
           else if (cat.includes('soft')) deductFromSoftdrinks += amt;
           else if (cat.includes('online')) deductFromGcashOnline += amt;
@@ -2749,6 +2751,13 @@
       render();
     }
 
+    function deleteGcashEntry(id) {
+      appState.gcashTransactions = (appState.gcashTransactions || []).filter(g => g.id !== id);
+      saveState();
+      showToast('GCash transaction removed.', 'info');
+      render();
+    }
+
     function renderGcashView() {
       const selectedDate = appState.gcashDate || '';
       const allTx = appState.gcashTransactions || [];
@@ -2788,11 +2797,12 @@
                     <th class="py-3 px-4">Ref</th>
                     <th class="py-3 px-4 text-right">Amount</th>
                     <th class="py-3 px-4 text-right">Fee</th>
+                    <th class="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${list.length === 0 ? `
-                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No GCash transactions found.</td></tr>
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No GCash transactions found.</td></tr>
                   ` : list.map(g => `
                     <tr class="hover:bg-slate-50">
                       <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.date || '-')}</td>
@@ -2800,6 +2810,9 @@
                       <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.ref || '-')}</td>
                       <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
                       <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(g.fee)}</td>
+                      <td class="py-3 px-4 text-center">
+                        <button type="button" onclick="deleteGcashEntry('${escapeJsArg(g.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
+                      </td>
                     </tr>
                   `).join('')}
                 </tbody>
