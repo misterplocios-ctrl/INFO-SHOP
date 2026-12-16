@@ -1989,14 +1989,12 @@
 
       let cigarettesSales = 0;
       let softdrinksSales = 0;
-      let gcashEloadPosSales = 0;
       let rawCashPosSales = 0;
 
       cashSales.forEach(sale => {
         const items = Array.isArray(sale.items) ? sale.items : [];
         let saleCig = 0;
         let saleSoft = 0;
-        let saleGcashEload = 0;
         let saleItemsSum = 0;
 
         items.forEach(it => {
@@ -2010,8 +2008,6 @@
             saleCig += lineAmt;
           } else if (cat.includes('softdrink') || cat.includes('soft drink') || name.includes('coke') || name.includes('coca-cola') || name.includes('sprite') || name.includes('royal') || name.includes('pepsi') || name.includes('mountain dew')) {
             saleSoft += lineAmt;
-          } else if (cat.includes('gcash') || cat.includes('eload') || cat.includes('e-load') || cat.includes('reload') || name.includes('gcash') || name.includes('eload') || name.includes('e-load')) {
-            saleGcashEload += lineAmt;
           }
         });
 
@@ -2020,7 +2016,6 @@
 
         cigarettesSales += saleCig * scaleRatio;
         softdrinksSales += saleSoft * scaleRatio;
-        gcashEloadPosSales += saleGcashEload * scaleRatio;
         rawCashPosSales += saleNetTotal;
       });
 
@@ -2058,7 +2053,7 @@
           if (cat.includes('cig')) addedCigarettes += amt;
           else if (cat.includes('soft')) addedSoftdrinks += amt;
           else if (cat.includes('online')) addedGcashOnline += amt;
-          else if (cat.includes('gcash') || cat.includes('eload') || cat.includes('e-load') || cat.includes('reload')) addedGcash += amt;
+          else if (cat.includes('gcash')) addedGcash += amt;
           else addedCashPos += amt;
         }
       });
@@ -2084,7 +2079,7 @@
         reloadGcashAdd += amt + fee;
       });
 
-      const baseCashPosOnly = Math.max(0, rawCashPosSales - cigarettesSales - softdrinksSales - gcashEloadPosSales);
+      const baseCashPosOnly = Math.max(0, rawCashPosSales - cigarettesSales - softdrinksSales);
       const netCashPosSales =
         baseCashPosOnly + addedCashPos - deductFromCashPos - manualUtangOut + manualUtangPaidBack;
       const netCigarettesSales = cigarettesSales + addedCigarettes - deductFromCigarettes;
