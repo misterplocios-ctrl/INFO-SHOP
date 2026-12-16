@@ -2035,8 +2035,8 @@
 
       logs.forEach(entry => {
         const amt = Number(entry.amount) || 0;
-        const cat = String(entry.category || '').toLowerCase();
-        const type = String(entry.type || '').toLowerCase();
+        const cat = String(entry.category || '').trim().toLowerCase();
+        const type = String(entry.type || '').trim().toLowerCase();
 
         if (type === 'manual utang' || cat === 'manual utang') {
           manualUtangOut += amt;
@@ -2045,17 +2045,29 @@
         } else if (type === 'expense' || type === 'deduct' || entry.expenseId) {
           const isTodayEntry = isSameLocalDay(entry, todayStamp) || (!entry.dayStamp && !entry.timestamp && !entry.date);
           if (!isTodayEntry) return;
-          if (cat.includes('cig')) deductFromCigarettes += amt;
-          else if (cat.includes('soft')) deductFromSoftdrinks += amt;
-          else if (cat.includes('online')) deductFromGcashOnline += amt;
-          else if (cat.includes('gcash')) deductFromGcash += amt;
-          else deductFromCashPos += amt;
+          if (cat === 'cigarettes' || cat.includes('cig')) {
+            deductFromCigarettes += amt;
+          } else if (cat === 'softdrinks' || cat.includes('soft')) {
+            deductFromSoftdrinks += amt;
+          } else if (cat === 'gcash online money' || cat.includes('online')) {
+            deductFromGcashOnline += amt;
+          } else if (cat === 'gcash money' || cat === 'gcash') {
+            deductFromGcash += amt;
+          } else if (cat === 'cash pos' || cat === '') {
+            deductFromCashPos += amt;
+          }
         } else {
-          if (cat.includes('cig')) addedCigarettes += amt;
-          else if (cat.includes('soft')) addedSoftdrinks += amt;
-          else if (cat.includes('online')) addedGcashOnline += amt;
-          else if (cat.includes('gcash')) addedGcash += amt;
-          else addedCashPos += amt;
+          if (cat === 'cigarettes' || cat.includes('cig')) {
+            addedCigarettes += amt;
+          } else if (cat === 'softdrinks' || cat.includes('soft')) {
+            addedSoftdrinks += amt;
+          } else if (cat === 'gcash online money' || cat.includes('online')) {
+            addedGcashOnline += amt;
+          } else if (cat === 'gcash money' || cat === 'gcash') {
+            addedGcash += amt;
+          } else {
+            addedCashPos += amt;
+          }
         }
       });
 
