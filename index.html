@@ -2042,8 +2042,9 @@
           manualUtangOut += amt;
         } else if (type === 'utang payment' || cat === 'utang payment') {
           manualUtangPaidBack += amt;
-        } else if (type === 'expense' || type === 'deduct') {
-          if (!isSameLocalDay(entry, todayStamp)) return;
+        } else if (type === 'expense' || type === 'deduct' || entry.expenseId) {
+          const isTodayEntry = isSameLocalDay(entry, todayStamp) || (!entry.dayStamp && !entry.timestamp && !entry.date);
+          if (!isTodayEntry) return;
           if (cat.includes('cig')) deductFromCigarettes += amt;
           else if (cat.includes('soft')) deductFromSoftdrinks += amt;
           else if (cat.includes('online')) deductFromGcashOnline += amt;
