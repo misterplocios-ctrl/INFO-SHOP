@@ -2072,16 +2072,17 @@
       });
 
       let gcashTxNet = 0;
-      let gcashOnlineCashOut = 0;
+      let gcashOnlineTxNet = 0;
       (appState.gcashTransactions || []).forEach(g => {
         const amt = Number(g.amount) || 0;
         const fee = Number(g.fee) || 0;
         const txType = String(g.type || '').toLowerCase();
         if (txType === 'cash in') {
           gcashTxNet += amt + fee;
+          gcashOnlineTxNet -= amt;
         } else if (txType === 'cash out') {
           gcashTxNet -= (amt + fee);
-          gcashOnlineCashOut += amt;
+          gcashOnlineTxNet += amt;
         }
       });
 
@@ -2098,7 +2099,7 @@
       const netCigarettesSales = cigarettesSales + addedCigarettes - deductFromCigarettes;
       const netSoftdrinksSales = softdrinksSales + addedSoftdrinks - deductFromSoftdrinks;
       const netGcashMoney = gcashTxNet + reloadGcashAdd + addedGcash - deductFromGcash;
-      const netGcashOnlineMoney = gcashOnlineCashOut + addedGcashOnline - deductFromGcashOnline;
+      const netGcashOnlineMoney = gcashOnlineTxNet + addedGcashOnline - deductFromGcashOnline;
       const overallTotalCash =
         netCashPosSales + netCigarettesSales + netSoftdrinksSales + netGcashMoney + netGcashOnlineMoney;
 
@@ -2142,7 +2143,7 @@
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Online Money</p>
               <p class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">${formatPeso(netGcashOnlineMoney)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">Cash Out: ${formatPeso(gcashOnlineCashOut)} • Added: ${formatPeso(addedGcashOnline)} • Exp: -${formatPeso(deductFromGcashOnline)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">GCash Net: ${formatPeso(gcashOnlineTxNet)} • Added: ${formatPeso(addedGcashOnline)} • Exp: -${formatPeso(deductFromGcashOnline)}</p>
             </div>
           </div>
 
