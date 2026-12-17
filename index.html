@@ -2031,7 +2031,6 @@
       let deductFromGcashOnline = 0;
       let manualUtangOut = 0;
       let manualUtangPaidBack = 0;
-      const todayStamp = getLocalDateStamp();
 
       logs.forEach(entry => {
         const amt = Number(entry.amount) || 0;
@@ -2043,8 +2042,6 @@
         } else if (type === 'utang payment' || cat === 'utang payment') {
           manualUtangPaidBack += amt;
         } else if (type === 'expense' || type === 'deduct' || entry.expenseId) {
-          const isTodayEntry = isSameLocalDay(entry, todayStamp) || (!entry.dayStamp && !entry.timestamp && !entry.date);
-          if (!isTodayEntry) return;
           if (cat === 'cigarettes' || cat.includes('cig')) {
             deductFromCigarettes += amt;
           } else if (cat === 'softdrinks' || cat.includes('soft')) {
