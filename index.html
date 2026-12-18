@@ -2087,9 +2087,9 @@
           gcashTxNet -= amt;
           gcashOnlineTxNet += amt;
           if (feeMethod === 'cashless') {
-            gcashOnlineTxNet -= fee;
+            gcashOnlineTxNet += fee;
           } else {
-            gcashTxNet -= fee;
+            gcashTxNet += fee;
           }
         }
       });
