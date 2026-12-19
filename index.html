@@ -2100,7 +2100,7 @@
         const amt = Number(r.amount) || 0;
         const fee = Number(r.fee) || 0;
         reloadGcashOnlineAdd -= amt;
-        reloadGcashAdd += fee;
+        reloadGcashAdd += (amt + fee);
       });
 
       const baseCashPosOnly = Math.max(0, rawCashPosSales - cigarettesSales - softdrinksSales);
