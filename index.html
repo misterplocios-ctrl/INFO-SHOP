@@ -2044,7 +2044,13 @@
         if (type === 'manual utang' || cat === 'manual utang') {
           manualUtangOut += amt;
         } else if (type === 'utang payment' || cat === 'utang payment') {
-          manualUtangPaidBack += amt;
+          if (cat === 'cigarettes' || cat.includes('cig')) {
+            addedCigarettes += amt;
+          } else if (cat === 'softdrinks' || cat.includes('soft')) {
+            addedSoftdrinks += amt;
+          } else {
+            manualUtangPaidBack += amt;
+          }
         } else if (type === 'expense' || type === 'deduct' || entry.expenseId) {
           if (cat === 'cigarettes' || cat.includes('cig')) {
             deductFromCigarettes += amt;
@@ -2331,207 +2337,85 @@
         paidDate: now.toLocaleDateString()
       });
 
-      const isManual = Boolean(entry.isManualCash) || (!entry.saleId && String(entry.note || '').toLowerCase().includes('manual cash utang'));
-      if (!isManual) return;
-
       appState.cashDrawerLogs = appState.cashDrawerLogs || [];
-      appState.cashDrawerLogs.unshift({
-        id: 'CDR-' + now.getTime() + '-PAY',
-        utangId: entry.id,
-        type: 'Utang Payment',
-        category: 'Utang Payment',
-        amount: amt,
-        note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
-        dayStamp,
-        timestamp: now.getTime(),
-        date: now.toLocaleDateString()
-      });
-    }
 
-    function payPartialUtangForCustomer(customerName) {
-      const inputEl = document.getElementById('utang-partial-amount');
-      const rawAmt = Number(inputEl?.value) || 0;
-      const key = String(customerName || '').trim().toLowerCase();
-      const entries = (appState.utang || []).filter(u => String(u.customerName || '').trim().toLowerCase() === key);
-      const totalBalance = entries.reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
+      if (items.length > 0) {
+        let totalItemsValue = 0;
+        let cigValue = 0;
+        let softValue = 0;
 
-      if (rawAmt <= 0) {
-        showToast('Maglagay ng valid na partial payment amount.', 'error');
-        inputEl?.focus();
-        return;
-      }
+        items.forEach(it => {
+          const prod = (appState.products || []).find(p => p.id === it.productId);
+          const cat = String((prod && prod.category) || it.category || '').trim().toLowerCase();
+          const name = String(it.name || '').toLowerCase();
+          const lineAmt = (Number(it.price) || 0) * (Number(it.qty) || 0);
+          totalItemsValue += lineAmt;
 
-      if (rawAmt > totalBalance + 0.0001) {
-        showToast(`Ang partial payment ay hindi dapat lumampas sa ${formatPeso(totalBalance)}.`, 'error');
-        return;
-      }
+          if (cat.includes('cig') || name.includes('marlboro') || name.includes('winston') || name.includes('fortune') || name.includes('mighty')) {
+            cigValue += lineAmt;
+          } else if (cat.includes('softdrink') || cat.includes('soft drink') || name.includes('coke') || name.includes('coca-cola') || name.includes('sprite') || name.includes('royal') || name.includes('pepsi') || name.includes('mountain dew')) {
+            softValue += lineAmt;
+          }
+        });
 
-      let remainingPayment = rawAmt;
-      const updatedUtang = [];
+        const cashPosValue = Math.max(0, totalItemsValue - cigValue - softValue);
+        const ratio = totalItemsValue > 0 ? amt / totalItemsValue : 1;
 
-      for (const entry of appState.utang || []) {
-        const isTarget = String(entry.customerName || '').trim().toLowerCase() === key;
-        if (!isTarget || remainingPayment <= 0) {
-          updatedUtang.push(entry);
-          continue;
-        }
+        const cigPay = Number((cigValue * ratio).toFixed(2));
+        const softPay = Number((softValue * ratio).toFixed(2));
+        const cashPosPay = Number((amt - cigPay - softPay).toFixed(2));
 
-        const currentAmt = Number(entry.amount) || 0;
-        if (remainingPayment >= currentAmt - 0.0001) {
-          recordManualUtangReturnToDrawer(entry, currentAmt);
-          remainingPayment -= currentAmt;
-        } else {
-          const paidPart = remainingPayment;
-          const newBalance = Math.max(0, Number((currentAmt - paidPart).toFixed(2)));
-          recordManualUtangReturnToDrawer(entry, paidPart);
-          remainingPayment = 0;
-          updatedUtang.push({
-            ...entry,
-            amount: newBalance
+        if (cigPay > 0) {
+          appState.cashDrawerLogs.unshift({
+            id: 'CDR-' + now.getTime() + '-PAY-CIG',
+            utangId: entry.id,
+            type: 'Utang Payment',
+            category: 'Cigarettes',
+            amount: cigPay,
+            note: `Utang Paid Back - Cigarettes (${entry.customerName || 'Customer'})`,
+            dayStamp,
+            timestamp: now.getTime(),
+            date: now.toLocaleDateString()
           });
         }
-      }
-
-      appState.utang = updatedUtang;
-      saveState();
-      showToast(`Partial payment na ${formatPeso(rawAmt)} naitala para kay ${customerName}!`, 'success');
-      if (activeUtangModalCustomer) {
-        openUtangDetailsModal(activeUtangModalCustomer);
-      }
-      render();
-    }
-
-    function openUtangDetailsModal(customerName) {
-      activeUtangModalCustomer = customerName;
-      const modal = document.getElementById('utang-details-modal');
-      const titleEl = document.getElementById('utang-modal-customer');
-      const subEl = document.getElementById('utang-modal-subtitle');
-      const bodyEl = document.getElementById('utang-modal-body');
-      const footerEl = document.getElementById('utang-modal-footer');
-      if (!modal || !titleEl || !bodyEl || !footerEl) return;
-
-      const key = String(customerName || '').trim().toLowerCase();
-      const entries = (appState.utang || []).filter(u => String(u.customerName || '').trim().toLowerCase() === key);
-      const total = entries.reduce((sum, u) => sum + (Number(u.amount) || 0), 0);
-
-      titleEl.textContent = customerName;
-      if (subEl) subEl.textContent = `${entries.length} open entry(s) • Balance: ${formatPeso(total)}`;
-
-      bodyEl.innerHTML = entries.length === 0
-        ? `<p class="text-slate-400 text-center py-6">No remaining utang entries.</p>`
-        : entries.map(u => {
-          const linkedSale = u.saleId ? (appState.sales || []).find(s => s.id === u.saleId) : null;
-          const items = resolveUtangTakenItems(u);
-          const receiptLabel = linkedSale ? getSaleReceiptLabel(linkedSale) : '';
-          const takenNamesSummary = items.length > 0
-            ? items.map(it => `${Number(it.qty) || 1}× ${it.name}`).join(', ')
-            : (u.note || 'Manual Cash Utang');
-
-          const itemsHtml = items.length > 0
-            ? `
-              <div class="mt-2.5 pt-2.5 border-t border-slate-200 space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mga Produktong Kinuha (${escapeHtml(takenNamesSummary)}):</p>
-                  ${receiptLabel ? `<span class="text-[11px] font-mono font-semibold text-slate-400">${escapeHtml(receiptLabel)}</span>` : ''}
-                </div>
-                <div class="bg-white rounded-xl border border-slate-200 divide-y divide-slate-100">
-                  ${items.map(it => {
-                    const qty = Number(it.qty) || 1;
-                    const price = Number(it.price) || 0;
-                    const subtotal = qty * price;
-                    return `
-                      <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
-                        <div class="min-w-0">
-                          <span class="font-bold text-slate-800">${qty}×</span>
-                          <span class="font-semibold text-slate-700">${escapeHtml(it.name)}</span>
-                          <span class="text-[11px] text-slate-400 ml-1">(@ ${formatPeso(price)})</span>
-                        </div>
-                        <span class="font-bold text-slate-800 shrink-0">${formatPeso(subtotal)}</span>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-            `
-            : '';
-
-          return `
-            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <p class="font-bold text-slate-800 text-xs sm:text-sm">${escapeHtml(takenNamesSummary)}</p>
-                  <p class="text-[11px] text-slate-400">${escapeHtml(u.date || '-')}</p>
-                </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <span class="font-extrabold text-amber-700">${formatPeso(u.amount)}</span>
-                  <button type="button" onclick="settleSingleUtangEntry('${escapeJsArg(u.id)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Paid</button>
-                </div>
-              </div>
-              ${itemsHtml}
-            </div>
-          `;
-        }).join('');
-
-      footerEl.innerHTML = `
-        <div class="w-full space-y-2.5">
-          ${total > 0 ? `
-            <div class="flex items-center gap-2">
-              <input id="utang-partial-amount" type="number" step="0.01" min="0.01" max="${total}" placeholder="Partial payment (₱)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
-              <button type="button" onclick="payPartialUtangForCustomer('${escapeJsArg(customerName)}')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shadow-sm shrink-0">Partial Pay</button>
-            </div>
-          ` : ''}
-          <div class="flex items-center justify-between gap-2">
-            <button type="button" onclick="closeUtangDetailsModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-700">Close</button>
-            ${total > 0 ? `<button type="button" onclick="settleAllUtangForCustomer('${escapeJsArg(customerName)}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">Settle All (${formatPeso(total)})</button>` : ''}
-          </div>
-        </div>
-      `;
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeUtangDetailsModal() {
-      activeUtangModalCustomer = '';
-      const modal = document.getElementById('utang-details-modal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function settleSingleUtangEntry(utangId) {
-      const target = (appState.utang || []).find(u => u.id === utangId);
-      if (target) {
-        recordManualUtangReturnToDrawer(target);
-      }
-      appState.utang = (appState.utang || []).filter(u => u.id !== utangId);
-      saveState();
-      showToast('Utang entry marked as paid!', 'success');
-      if (activeUtangModalCustomer) {
-        openUtangDetailsModal(activeUtangModalCustomer);
-      }
-      render();
-    }
-
-    function settleAllUtangForCustomer(customerName) {
-      const key = String(customerName || '').trim().toLowerCase();
-      const matching = (appState.utang || []).filter(u => String(u.customerName || '').trim().toLowerCase() === key);
-      matching.forEach(u => recordManualUtangReturnToDrawer(u));
-
-      appState.utang = (appState.utang || []).filter(u => String(u.customerName || '').trim().toLowerCase() !== key);
-      saveState();
-      showToast(`All utang for ${customerName} settled!`, 'success');
-      closeUtangDetailsModal();
-      render();
-    }
-
-    function setUtangSearch(val) {
-      appState.utangSearch = val || '';
-      render();
-      const input = document.getElementById('utang-search-input');
-      if (input) {
-        input.focus();
-        input.setSelectionRange(input.value.length, input.value.length);
+        if (softPay > 0) {
+          appState.cashDrawerLogs.unshift({
+            id: 'CDR-' + now.getTime() + '-PAY-SOFT',
+            utangId: entry.id,
+            type: 'Utang Payment',
+            category: 'Softdrinks',
+            amount: softPay,
+            note: `Utang Paid Back - Softdrinks (${entry.customerName || 'Customer'})`,
+            dayStamp,
+            timestamp: now.getTime(),
+            date: now.toLocaleDateString()
+          });
+        }
+        if (cashPosPay > 0) {
+          appState.cashDrawerLogs.unshift({
+            id: 'CDR-' + now.getTime() + '-PAY-POS',
+            utangId: entry.id,
+            type: 'Utang Payment',
+            category: 'Cash POS',
+            amount: cashPosPay,
+            note: `Utang Paid Back - Cash POS (${entry.customerName || 'Customer'})`,
+            dayStamp,
+            timestamp: now.getTime(),
+            date: now.toLocaleDateString()
+          });
+        }
+      } else {
+        appState.cashDrawerLogs.unshift({
+          id: 'CDR-' + now.getTime() + '-PAY',
+          utangId: entry.id,
+          type: 'Utang Payment',
+          category: 'Utang Payment',
+          amount: amt,
+          note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
+          dayStamp,
+          timestamp: now.getTime(),
+          date: now.toLocaleDateString()
+        });
       }
     }
 
