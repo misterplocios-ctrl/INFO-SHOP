@@ -371,6 +371,7 @@
       customers: [],
       sales: [],
       utang: [],
+      paidUtang: [],
       cashDrawerLogs: [],
       expenses: [],
       gcashTransactions: [],
@@ -400,6 +401,7 @@
             customers: Array.isArray(parsed.customers) ? parsed.customers : [],
             sales: Array.isArray(parsed.sales) ? parsed.sales : [],
             utang: Array.isArray(parsed.utang) ? parsed.utang : [],
+            paidUtang: Array.isArray(parsed.paidUtang) ? parsed.paidUtang : [],
             cashDrawerLogs: Array.isArray(parsed.cashDrawerLogs) ? parsed.cashDrawerLogs : [],
             expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
             gcashTransactions: Array.isArray(parsed.gcashTransactions) ? parsed.gcashTransactions : [],
@@ -486,7 +488,9 @@
     }
 
     function getLowStockProducts() {
-      return (appState.products || []).filter(p => (Number(p.stock) || 0) <= getLowStockThreshold(p));
+      return (appState.products || [])
+        .filter(p => (Number(p.stock) || 0) <= getLowStockThreshold(p))
+        .sort((a, b) => (Number(a.stock) || 0) - (Number(b.stock) || 0));
     }
 
     function getProductImageUrl(prod) {
@@ -2303,13 +2307,33 @@
 
     function recordManualUtangReturnToDrawer(entry, paidAmount = null) {
       if (!entry) return;
-      const isManual = Boolean(entry.isManualCash) || (!entry.saleId && String(entry.note || '').toLowerCase().includes('manual cash utang'));
-      if (!isManual) return;
-
       const amt = paidAmount !== null ? Number(paidAmount) : (Number(entry.amount) || 0);
       if (amt <= 0) return;
 
       const now = new Date();
+      const dayStamp = getLocalDateStamp(now);
+      const items = resolveUtangTakenItems(entry);
+      const itemSummary = items.length > 0
+        ? items.map(it => `${Number(it.qty) || 1}× ${it.name}`).join(', ')
+        : (entry.note || 'Manual Cash Utang');
+
+      // Save copy in Paid Utang History
+      appState.paidUtang = Array.isArray(appState.paidUtang) ? appState.paidUtang : [];
+      appState.paidUtang.unshift({
+        id: 'PUTG-' + now.getTime() + '-' + Math.floor(Math.random() * 1000),
+        utangId: entry.id,
+        customerName: entry.customerName || 'Walk-in',
+        amountPaid: amt,
+        paymentType: paidAmount !== null && paidAmount < (Number(entry.amount) || 0) - 0.0001 ? 'Partial' : 'Full',
+        note: itemSummary,
+        dayStamp,
+        timestamp: now.getTime(),
+        paidDate: now.toLocaleDateString()
+      });
+
+      const isManual = Boolean(entry.isManualCash) || (!entry.saleId && String(entry.note || '').toLowerCase().includes('manual cash utang'));
+      if (!isManual) return;
+
       appState.cashDrawerLogs = appState.cashDrawerLogs || [];
       appState.cashDrawerLogs.unshift({
         id: 'CDR-' + now.getTime() + '-PAY',
@@ -2318,7 +2342,7 @@
         category: 'Utang Payment',
         amount: amt,
         note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
-        dayStamp: getLocalDateStamp(now),
+        dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
       });
@@ -2555,28 +2579,30 @@
         g.takenItems.some(it => String(it.label || '').toLowerCase().includes(search))
       );
 
+      const paidList = (appState.paidUtang || []).filter(p =>
+        !search ||
+        String(p.customerName || '').toLowerCase().includes(search) ||
+        String(p.note || '').toLowerCase().includes(search)
+      );
+
       return `
         <div class="space-y-5">
-          <datalist id="utang-customer-datalist">
-            ${(appState.customers || []).map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('')}
-          </datalist>
-
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Utang Tracker</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Monitor open customer credits, taken products, and payments.</p>
+              <p class="text-xs sm:text-sm text-slate-500">Track open customer credits and keep a copy of paid utang history.</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl">
-              <p class="text-[11px] font-semibold text-amber-800 uppercase">Total Open Utang</p>
-              <p class="text-lg font-extrabold text-amber-700">${formatPeso(totalUtang)}</p>
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-700">Total Open Utang</p>
+              <p class="text-lg sm:text-xl font-extrabold text-amber-800">${formatPeso(totalUtang)}</p>
             </div>
           </div>
 
           <form onsubmit="addManualUtang(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input id="utg-customer" list="utang-customer-datalist" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="utg-customer" list="customer-datalist" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input id="utg-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input id="utg-note" type="text" placeholder="Items / Note" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Add Utang</button>
+            <input id="utg-note" type="text" placeholder="Items / Note (blank = Cash Utang)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">+ Add Utang</button>
           </form>
 
           <input
@@ -2584,47 +2610,189 @@
             type="text"
             value="${escapeHtml(appState.utangSearch || '')}"
             oninput="setUtangSearch(this.value)"
-            placeholder="Search customer name or taken item..."
+            placeholder="Search customer name or item (open & paid utang)..."
             class="w-full sm:max-w-md px-4 py-2 rounded-xl border border-slate-300 bg-white text-sm"
           />
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">Open Utang Balances</h3>
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-bold">${groupedList.length}</span>
+            </div>
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
                     <th class="py-3 px-4">Customer</th>
-                    <th class="py-3 px-4">Mga Produktong Kinuha</th>
+                    <th class="py-3 px-4">Taken Items / Notes</th>
                     <th class="py-3 px-4 text-center">Entries</th>
-                    <th class="py-3 px-4">Last Date</th>
                     <th class="py-3 px-4 text-right">Balance</th>
                     <th class="py-3 px-4 text-center">Action</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                   ${groupedList.length === 0 ? `
-                    <tr><td colspan="6" class="py-8 text-center text-slate-400">${search ? 'No matching customer utang found.' : 'No open utang balances.'}</td></tr>
-                  ` : groupedList.map(g => `
-                    <tr onclick="openUtangDetailsModal('${escapeJsArg(g.customerName)}')" class="hover:bg-slate-50 cursor-pointer">
-                      <td class="py-3 px-4 font-bold text-slate-800 align-top">
-                        <div>${escapeHtml(g.customerName)}</div>
-                        ${g.takenItems.length > 0 ? `<div class="text-[11px] font-medium text-slate-500 mt-0.5 line-clamp-2">Kinuha: ${escapeHtml(g.takenItems.map(i => i.label).join(', '))}</div>` : ''}
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">No open utang found.</td></tr>
+                  ` : groupedList.map(g => {
+                    const summaryText = g.takenItems.map(it => it.label).join(', ');
+                    return `
+                      <tr onclick="openUtangDetailsModal('${escapeJsArg(g.customerName)}')" class="hover:bg-slate-50 cursor-pointer">
+                        <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(g.customerName)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-600 max-w-xs truncate">${escapeHtml(summaryText || '-')}</td>
+                        <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${g.count}</td>
+                        <td class="py-3 px-4 text-right font-extrabold text-amber-700">${formatPeso(g.total)}</td>
+                        <td class="py-3 px-4 text-center">
+                          <button type="button" onclick="event.stopPropagation(); openUtangDetailsModal('${escapeJsArg(g.customerName)}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Manage / Pay</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Paid Utang History (Mga Bayad Na)</h3>
+                <p class="text-[11px] text-slate-500">Kopya ng mga customer na nakapagbayad na (Partial o Full).</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">${paidList.length}</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Paid Date</th>
+                    <th class="py-3 px-4">Customer</th>
+                    <th class="py-3 px-4">Items / Note</th>
+                    <th class="py-3 px-4 text-center">Type</th>
+                    <th class="py-3 px-4 text-right">Amount Paid</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${paidList.length === 0 ? `
+                    <tr><td colspan="5" class="py-8 text-center text-slate-400">Wala pang naitalang bayad na utang.</td></tr>
+                  ` : paidList.map(p => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(p.paidDate || '-')}</td>
+                      <td class="py-3 px-4 font-bold text-slate-800">${escapeHtml(p.customerName || 'Walk-in')}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(p.note || '-')}</td>
+                      <td class="py-3 px-4 text-center">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.paymentType === 'Partial' ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'}">${escapeHtml(p.paymentType || 'Full')}</span>
                       </td>
-                      <td class="py-3 px-4 text-xs text-slate-700 max-w-md align-top">
-                        ${g.takenItems.length > 0
-                          ? `<div class="flex flex-col gap-1">${g.takenItems.map(item => `
-                              <div class="inline-flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg ${item.isProduct ? 'bg-amber-50/70 border border-amber-200/70 text-slate-800' : 'bg-slate-100 text-slate-700'}">
-                                <span class="font-semibold">${escapeHtml(item.label)}</span>
-                                <span class="text-[11px] font-bold text-slate-500 shrink-0">${escapeHtml(item.subtotal)}</span>
-                              </div>
-                            `).join('')}</div>`
-                          : '<span class="text-slate-400">-</span>'}
-                      </td>
-                      <td class="py-3 px-4 text-center text-xs text-slate-600 align-top">${g.count}</td>
-                      <td class="py-3 px-4 text-xs text-slate-500 align-top">${escapeHtml(g.latestDate || '-')}</td>
-                      <td class="py-3 px-4 text-right font-extrabold text-amber-700 align-top">${formatPeso(g.total)}</td>
-                      <td class="py-3 px-4 text-center align-top">
-                        <button type="button" onclick="event.stopPropagation(); openUtangDetailsModal('${escapeJsArg(g.customerName)}')" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">Details / Pay</button>
+                      <td class="py-3 px-4 text-right font-extrabold text-emerald-600">${formatPeso(p.amountPaid)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // GCASH TRANSACTIONS VIEW
+    // =========================================================================
+    function addGcashEntry(event) {
+      event.preventDefault();
+      const type = document.getElementById('gc-type')?.value || 'Cash In';
+      const amount = Number(document.getElementById('gc-amount')?.value) || 0;
+      const fee = Number(document.getElementById('gc-fee')?.value) || 0;
+      const feeMethod = document.getElementById('gc-fee-method')?.value || 'Cash';
+      const ref = (document.getElementById('gc-ref')?.value || '').trim();
+      if (amount <= 0) return;
+
+      const now = new Date();
+      appState.gcashTransactions.unshift({
+        id: 'GC-' + now.getTime(),
+        type,
+        amount,
+        fee,
+        feeMethod,
+        ref,
+        dayStamp: getLocalDateStamp(now),
+        timestamp: now.getTime(),
+        date: now.toLocaleDateString()
+      });
+      saveState();
+      showToast('GCash transaction saved.', 'success');
+      render();
+    }
+
+    function setGcashDateFilter(val) {
+      appState.gcashDate = val || '';
+      saveState();
+      render();
+    }
+
+    function deleteGcashEntry(id) {
+      appState.gcashTransactions = (appState.gcashTransactions || []).filter(g => g.id !== id);
+      saveState();
+      showToast('GCash transaction removed.', 'info');
+      render();
+    }
+
+    function renderGcashView() {
+      const selectedDate = appState.gcashDate || '';
+      const allTx = appState.gcashTransactions || [];
+      const list = selectedDate ? allTx.filter(g => isSameLocalDay(g, selectedDate)) : allTx;
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">GCash Transactions</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Track Cash In / Cash Out and service fees.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="date" value="${escapeHtml(selectedDate)}" onchange="setGcashDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
+              ${selectedDate ? `<button type="button" onclick="setGcashDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">All Dates</button>` : ''}
+            </div>
+          </div>
+
+          <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+            <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+              <option value="Cash In">Cash In</option>
+              <option value="Cash Out">Cash Out</option>
+            </select>
+            <input id="gc-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-fee" type="number" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="gc-fee-method" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+              <option value="Cash">Fee: Cash</option>
+              <option value="Cashless">Fee: Cashless</option>
+            </select>
+            <input id="gc-ref" type="text" placeholder="Ref / Number" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Save GCash</button>
+          </form>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Type</th>
+                    <th class="py-3 px-4">Ref / Number</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-right">Service Fee</th>
+                    <th class="py-3 px-4 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${list.length === 0 ? `
+                    <tr><td colspan="6" class="py-8 text-center text-slate-400">No GCash transactions found.</td></tr>
+                  ` : list.map(g => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.date || '-')}</td>
+                      <td class="py-3 px-4 font-bold text-[#1976D2]">${escapeHtml(g.type || '-')}</td>
+                      <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(g.ref || '-')}</td>
+                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
+                      <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(g.fee)} <span class="text-[10px] font-semibold text-slate-400">(${escapeHtml(g.feeMethod || 'Cash')})</span></td>
+                      <td class="py-3 px-4 text-center">
+                        <button type="button" onclick="deleteGcashEntry('${escapeJsArg(g.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
                       </td>
                     </tr>
                   `).join('')}
@@ -2637,13 +2805,13 @@
     }
 
     // =========================================================================
-    // EXPENSES, GCASH, E-LOAD, INVENTORY, REPORTS & SETTINGS VIEWS
+    // EXPENSES VIEW
     // =========================================================================
     function addExpenseEntry(event) {
       event.preventDefault();
       const title = (document.getElementById('exp-title')?.value || '').trim();
+      const source = document.getElementById('exp-source')?.value || 'Cash POS';
       const amount = Number(document.getElementById('exp-amount')?.value) || 0;
-      const source = (document.getElementById('exp-source')?.value || 'Cash POS').trim();
       if (!title || amount <= 0) return;
 
       const now = new Date();
@@ -2652,8 +2820,8 @@
       appState.expenses.unshift({
         id: expenseId,
         title,
-        amount,
         source,
+        amount,
         dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
@@ -2666,23 +2834,20 @@
         type: 'Expense',
         category: source,
         amount,
-        note: `Expense (${source}): ${title}`,
+        note: `Expense: ${title}`,
         dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
       });
 
       saveState();
-      showToast(`Expense added & deducted from ${source}.`, 'success');
+      showToast('Expense recorded.', 'success');
       render();
     }
 
     function deleteExpenseEntry(id) {
-      const target = (appState.expenses || []).find(e => e.id === id);
       appState.expenses = (appState.expenses || []).filter(e => e.id !== id);
-      if (target) {
-        appState.cashDrawerLogs = (appState.cashDrawerLogs || []).filter(c => c.expenseId !== id);
-      }
+      appState.cashDrawerLogs = (appState.cashDrawerLogs || []).filter(c => c.expenseId !== id);
       saveState();
       showToast('Expense removed.', 'info');
       render();
@@ -2731,112 +2896,6 @@
                       <td class="py-3 px-4 text-right font-bold text-rose-600">${formatPeso(e.amount)}</td>
                       <td class="py-3 px-4 text-center">
                         <button type="button" onclick="deleteExpenseEntry('${escapeJsArg(e.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
-                      </td>
-                    </tr>
-                  `).join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function addGcashEntry(event) {
-      event.preventDefault();
-      const txType = document.getElementById('gc-type')?.value || 'Cash In';
-      const amount = Number(document.getElementById('gc-amount')?.value) || 0;
-      const fee = Number(document.getElementById('gc-fee')?.value) || 0;
-      const feeMethod = document.getElementById('gc-fee-method')?.value || 'Cash';
-      const ref = (document.getElementById('gc-ref')?.value || '').trim();
-      if (amount <= 0) return;
-
-      const now = new Date();
-      appState.gcashTransactions.unshift({
-        id: 'GC-' + now.getTime(),
-        type: txType,
-        amount,
-        fee,
-        feeMethod,
-        ref,
-        dayStamp: getLocalDateStamp(now),
-        timestamp: now.getTime(),
-        date: now.toLocaleDateString()
-      });
-      saveState();
-      showToast('GCash transaction logged.', 'success');
-      render();
-    }
-
-    function setGcashDateFilter(val) {
-      appState.gcashDate = val || '';
-      saveState();
-      render();
-    }
-
-    function deleteGcashEntry(id) {
-      appState.gcashTransactions = (appState.gcashTransactions || []).filter(g => g.id !== id);
-      saveState();
-      showToast('GCash transaction removed.', 'info');
-      render();
-    }
-
-    function renderGcashView() {
-      const selectedDate = appState.gcashDate || '';
-      const allTx = appState.gcashTransactions || [];
-      const list = selectedDate ? allTx.filter(g => isSameLocalDay(g, selectedDate)) : allTx;
-
-      return `
-        <div class="space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">GCash Transactions</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Track Cash In / Cash Out and service fees.</p>
-            </div>
-          </div>
-
-          <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
-            <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="Cash In">Cash In</option>
-              <option value="Cash Out">Cash Out</option>
-            </select>
-            <input id="gc-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input id="gc-fee" type="number" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <select id="gc-fee-method" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
-              <option value="Cash">Fee: Cash</option>
-              <option value="Cashless">Fee: Cashless</option>
-            </select>
-            <input id="gc-ref" type="text" placeholder="Ref / Number" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Save GCash</button>
-          </form>
-
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3 px-4">Date</th>
-                    <th class="py-3 px-4">Type</th>
-                    <th class="py-3 px-4">Ref</th>
-                    <th class="py-3 px-4 text-right">Amount</th>
-                    <th class="py-3 px-4 text-right">Fee</th>
-                    <th class="py-3 px-4 text-center">Fee Type</th>
-                    <th class="py-3 px-4 text-center">Action</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-sm">
-                  ${list.length === 0 ? `
-                    <tr><td colspan="7" class="py-8 text-center text-slate-400">No GCash transactions found.</td></tr>
-                  ` : list.map(g => `
-                    <tr class="hover:bg-slate-50">
-                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.date || '-')}</td>
-                      <td class="py-3 px-4 font-semibold text-slate-800">${escapeHtml(g.type)}</td>
-                      <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(g.ref || '-')}</td>
-                      <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
-                      <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(g.fee)}</td>
-                      <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${escapeHtml(g.feeMethod || 'Cash')}</td>
-                      <td class="py-3 px-4 text-center">
-                        <button type="button" onclick="deleteGcashEntry('${escapeJsArg(g.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
                       </td>
                     </tr>
                   `).join('')}
