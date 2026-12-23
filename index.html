@@ -2121,7 +2121,7 @@
       const netGcashMoney = gcashTxNet + reloadGcashAdd + addedGcash - deductFromGcash;
       const netGcashOnlineMoney = gcashOnlineTxNet + reloadGcashOnlineAdd + addedGcashOnline - deductFromGcashOnline;
       const overallTotalCash =
-        netCashPosSales + netCigarettesSales + netSoftdrinksSales + netGcashMoney + netGcashOnlineMoney;
+        netCashPosSales + netCigarettesSales + netSoftdrinksSales;
 
       return `
         <div class="space-y-5">
@@ -2138,7 +2138,7 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
               <p class="text-[11px] font-semibold text-slate-500 uppercase">Cash POS Sales</p>
               <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${formatPeso(netCashPosSales)}</p>
@@ -2155,16 +2155,6 @@
               <p class="text-xl sm:text-2xl font-extrabold text-sky-700 mt-1">${formatPeso(netSoftdrinksSales)}</p>
               <p class="text-[11px] text-slate-400 mt-1">Sales: ${formatPeso(softdrinksSales)} • Added: ${formatPeso(addedSoftdrinks)} • Exp: -${formatPeso(deductFromSoftdrinks)}</p>
             </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Money</p>
-              <p class="text-xl sm:text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(netGcashMoney)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">GCash Net: ${formatPeso(gcashTxNet + reloadGcashAdd)} • Added: ${formatPeso(addedGcash)} • Exp: -${formatPeso(deductFromGcash)}</p>
-            </div>
-            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Online Money</p>
-              <p class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">${formatPeso(netGcashOnlineMoney)}</p>
-              <p class="text-[11px] text-slate-400 mt-1">GCash Net: ${formatPeso(gcashOnlineTxNet + reloadGcashOnlineAdd)} • Added: ${formatPeso(addedGcashOnline)} • Exp: -${formatPeso(deductFromGcashOnline)}</p>
-            </div>
           </div>
 
           <form onsubmit="addCashDrawerEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
@@ -2174,8 +2164,6 @@
                 <option value="Cash POS">Cash POS</option>
                 <option value="Cigarettes">Cigarettes</option>
                 <option value="Softdrinks">Softdrinks</option>
-                <option value="GCash Money">GCash Money</option>
-                <option value="GCash Online Money">GCash Online Money</option>
               </select>
             </div>
             <div>
@@ -2619,10 +2607,77 @@
       render();
     }
 
+    function resetGcashTotalsFromNow() {
+      appState.gcashResetTimestamp = Date.now();
+      saveState();
+      showToast('GCash totals reset! Mga bagong transaction lang mula ngayon ang bibilangin.', 'success');
+      render();
+    }
+
+    function addGcashPuhunan(event) {
+      event.preventDefault();
+      const amount = Number(document.getElementById('gc-puhunan-amount')?.value) || 0;
+      const note = (document.getElementById('gc-puhunan-note')?.value || '').trim();
+      if (amount <= 0) {
+        showToast('Maglagay ng valid na amount para sa GCash Puhunan.', 'error');
+        return;
+      }
+
+      const now = new Date();
+      appState.cashDrawerLogs = Array.isArray(appState.cashDrawerLogs) ? appState.cashDrawerLogs : [];
+      appState.cashDrawerLogs.unshift({
+        id: 'CDR-' + now.getTime() + '-GCP',
+        type: 'Add Cash',
+        category: 'GCash Money',
+        amount,
+        note: note || 'Added GCash Puhunan',
+        dayStamp: getLocalDateStamp(now),
+        timestamp: now.getTime(),
+        date: now.toLocaleDateString()
+      });
+
+      saveState();
+      showToast(`Nadagdagan ng ${formatPeso(amount)} ang GCash Puhunan!`, 'success');
+      render();
+    }
+
     function renderGcashView() {
       const selectedDate = appState.gcashDate || '';
       const allTx = appState.gcashTransactions || [];
       const list = selectedDate ? allTx.filter(g => isSameLocalDay(g, selectedDate)) : allTx;
+
+      if (!appState.gcashResetTimestamp) {
+        appState.gcashResetTimestamp = Date.now();
+        saveState();
+      }
+      const cutoff = Number(appState.gcashResetTimestamp) || 0;
+
+      const logs = (appState.cashDrawerLogs || []).filter(entry => (Number(entry.timestamp) || 0) >= cutoff);
+      let addedGcash = 0;
+      let addedGcashOnline = 0;
+      let deductFromGcash = 0;
+      let deductFromGcashOnline = 0;
+
+      logs.forEach(entry => {
+        const amt = Number(entry.amount) || 0;
+        const cat = String(entry.category || '').trim().toLowerCase();
+        const type = String(entry.type || '').trim().toLowerCase();
+        if (type === 'expense' || type === 'deduct' || entry.expenseId) {
+          if (cat === 'gcash online money' || cat.includes('online')) deductFromGcashOnline += amt;
+          else if (cat === 'gcash money' || cat === 'gcash') deductFromGcash += amt;
+        } else {
+          if (cat === 'gcash online money' || cat.includes('online')) addedGcashOnline += amt;
+          else if (cat === 'gcash money' || cat === 'gcash') addedGcash += amt;
+        }
+      });
+
+      const newGcashTx = allTx.filter(g => (Number(g.timestamp) || 0) >= cutoff);
+      const newReloadTx = (appState.reloadTransactions || []).filter(r => (Number(r.timestamp) || 0) >= cutoff);
+
+      const gcashFeeTotal = allTx.reduce((sum, g) => sum + (Number(g.fee) || 0), 0)
+        + (appState.reloadTransactions || []).reduce((sum, r) => sum + (Number(r.fee) || 0), 0);
+      const gcashPuhunan = addedGcash + addedGcashOnline - deductFromGcash - deductFromGcashOnline;
+      const gcashTotalMoney = gcashPuhunan + gcashFeeTotal;
 
       return `
         <div class="space-y-5">
@@ -2631,11 +2686,36 @@
               <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">GCash Transactions</h2>
               <p class="text-xs sm:text-sm text-slate-500">Track Cash In / Cash Out and service fees.</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" onclick="resetGcashTotalsFromNow()" class="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800">Start Fresh</button>
               <input type="date" value="${escapeHtml(selectedDate)}" onchange="setGcashDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
               ${selectedDate ? `<button type="button" onclick="setGcashDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">All Dates</button>` : ''}
             </div>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Puhunan</p>
+              <p class="text-xl sm:text-2xl font-extrabold text-[#1976D2] mt-1">${formatPeso(gcashPuhunan)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Added: ${formatPeso(addedGcash + addedGcashOnline)} • Exp: -${formatPeso(deductFromGcash + deductFromGcashOnline)}</p>
+            </div>
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-500 uppercase">GCash Fee</p>
+              <p class="text-xl sm:text-2xl font-extrabold text-indigo-600 mt-1">${formatPeso(gcashFeeTotal)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Total Service Fees</p>
+            </div>
+            <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-sm">
+              <p class="text-[11px] font-semibold text-slate-400 uppercase">GCash Total Money</p>
+              <p class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1">${formatPeso(gcashTotalMoney)}</p>
+              <p class="text-[11px] text-slate-400 mt-1">Puhunan + Fee</p>
+            </div>
+          </div>
+
+          <form onsubmit="addGcashPuhunan(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input id="gc-puhunan-amount" type="number" step="0.01" min="0.01" required placeholder="Add Puhunan Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-puhunan-note" type="text" placeholder="Note (optional, e.g., Dagdag puhunan)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">+ Add Puhunan</button>
+          </form>
 
           <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
             <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
