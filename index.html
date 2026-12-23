@@ -1766,10 +1766,9 @@
 
     function renderSalesView() {
       const selectedDate = appState.salesDate || '';
+      const activeDate = selectedDate || getLocalDateStamp();
       const allSales = appState.sales || [];
-      const sales = selectedDate
-        ? allSales.filter(s => isSameLocalDay(s, selectedDate))
-        : allSales;
+      const sales = allSales.filter(s => isSameLocalDay(s, activeDate));
 
       return `
         <div class="space-y-5">
@@ -1781,12 +1780,12 @@
             <div class="flex items-center gap-2">
               <input
                 type="date"
-                value="${escapeHtml(selectedDate)}"
+                value="${escapeHtml(activeDate)}"
                 onchange="setSalesDateFilter(this.value)"
                 class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
               />
-              ${selectedDate ? `
-                <button type="button" onclick="setSalesDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">All Dates</button>
+              ${selectedDate && selectedDate !== getLocalDateStamp() ? `
+                <button type="button" onclick="setSalesDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600">Today</button>
               ` : ''}
             </div>
           </div>
@@ -2641,10 +2640,38 @@
       render();
     }
 
+    function removeGcashPuhunan() {
+      const amount = Number(document.getElementById('gc-puhunan-amount')?.value) || 0;
+      const note = (document.getElementById('gc-puhunan-note')?.value || '').trim();
+      if (amount <= 0) {
+        showToast('Maglagay ng valid na amount para sa ibabawas na GCash Puhunan.', 'error');
+        document.getElementById('gc-puhunan-amount')?.focus();
+        return;
+      }
+
+      const now = new Date();
+      appState.cashDrawerLogs = Array.isArray(appState.cashDrawerLogs) ? appState.cashDrawerLogs : [];
+      appState.cashDrawerLogs.unshift({
+        id: 'CDR-' + now.getTime() + '-GCR',
+        type: 'Deduct',
+        category: 'GCash Money',
+        amount,
+        note: note || 'Removed GCash Puhunan',
+        dayStamp: getLocalDateStamp(now),
+        timestamp: now.getTime(),
+        date: now.toLocaleDateString()
+      });
+
+      saveState();
+      showToast(`Nabawasan ng ${formatPeso(amount)} ang GCash Puhunan.`, 'info');
+      render();
+    }
+
     function renderGcashView() {
       const selectedDate = appState.gcashDate || '';
+      const activeDate = selectedDate || getLocalDateStamp();
       const allTx = appState.gcashTransactions || [];
-      const list = selectedDate ? allTx.filter(g => isSameLocalDay(g, selectedDate)) : allTx;
+      const list = allTx.filter(g => isSameLocalDay(g, activeDate));
 
       if (!appState.gcashResetTimestamp) {
         appState.gcashResetTimestamp = Date.now();
@@ -2687,9 +2714,8 @@
               <p class="text-xs sm:text-sm text-slate-500">Track Cash In / Cash Out and service fees.</p>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
-              <button type="button" onclick="resetGcashTotalsFromNow()" class="px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-xs font-semibold text-amber-800">Start Fresh</button>
-              <input type="date" value="${escapeHtml(selectedDate)}" onchange="setGcashDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
-              ${selectedDate ? `<button type="button" onclick="setGcashDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">All Dates</button>` : ''}
+              <input type="date" value="${escapeHtml(activeDate)}" onchange="setGcashDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
+              ${selectedDate && selectedDate !== getLocalDateStamp() ? `<button type="button" onclick="setGcashDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">Today</button>` : ''}
             </div>
           </div>
 
@@ -2711,10 +2737,11 @@
             </div>
           </div>
 
-          <form onsubmit="addGcashPuhunan(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input id="gc-puhunan-amount" type="number" step="0.01" min="0.01" required placeholder="Add Puhunan Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <input id="gc-puhunan-note" type="text" placeholder="Note (optional, e.g., Dagdag puhunan)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <form onsubmit="addGcashPuhunan(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
+            <input id="gc-puhunan-amount" type="number" step="0.01" min="0.01" required placeholder="Puhunan Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="gc-puhunan-note" type="text" placeholder="Note (optional, e.g., Dagdag / Bawas puhunan)" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">+ Add Puhunan</button>
+            <button type="button" onclick="removeGcashPuhunan()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">- Remove Puhunan</button>
           </form>
 
           <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
@@ -2908,8 +2935,9 @@
 
     function renderReloadView() {
       const selectedDate = appState.reloadDate || '';
+      const activeDate = selectedDate || getLocalDateStamp();
       const allTx = appState.reloadTransactions || [];
-      const list = selectedDate ? allTx.filter(r => isSameLocalDay(r, selectedDate)) : allTx;
+      const list = allTx.filter(r => isSameLocalDay(r, activeDate));
 
       return `
         <div class="space-y-5">
@@ -2919,8 +2947,8 @@
               <p class="text-xs sm:text-sm text-slate-500">Record mobile load sales and convenience fees.</p>
             </div>
             <div class="flex items-center gap-2">
-              <input type="date" value="${escapeHtml(selectedDate)}" onchange="setReloadDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
-              ${selectedDate ? `<button type="button" onclick="setReloadDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">All Dates</button>` : ''}
+              <input type="date" value="${escapeHtml(activeDate)}" onchange="setReloadDateFilter(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold text-slate-700" />
+              ${selectedDate && selectedDate !== getLocalDateStamp() ? `<button type="button" onclick="setReloadDateFilter('')" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-600">Today</button>` : ''}
             </div>
           </div>
 
