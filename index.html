@@ -2573,7 +2573,7 @@
       const type = document.getElementById('gc-type')?.value || 'Cash In';
       const amount = Number(document.getElementById('gc-amount')?.value) || 0;
       const fee = Number(document.getElementById('gc-fee')?.value) || 0;
-      const feeMethod = document.getElementById('gc-fee-method')?.value || 'Cash';
+      const feeMethod = 'Cash';
       const ref = (document.getElementById('gc-ref')?.value || '').trim();
       if (amount <= 0) return;
 
@@ -2717,17 +2717,13 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">+ Add Puhunan</button>
           </form>
 
-          <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-6 gap-3">
+          <form onsubmit="addGcashEntry(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
             <select id="gc-type" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
               <option value="Cash In">Cash In</option>
               <option value="Cash Out">Cash Out</option>
             </select>
             <input id="gc-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input id="gc-fee" type="number" step="0.01" min="0" placeholder="Service Fee (₱)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <select id="gc-fee-method" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
-              <option value="Cash">Fee: Cash</option>
-              <option value="Cashless">Fee: Cashless</option>
-            </select>
             <input id="gc-ref" type="text" placeholder="Ref / Number" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-[#1976D2] hover:bg-blue-700 text-white text-sm font-semibold">Save GCash</button>
           </form>
@@ -2754,7 +2750,7 @@
                       <td class="py-3 px-4 font-bold text-[#1976D2]">${escapeHtml(g.type || '-')}</td>
                       <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(g.ref || '-')}</td>
                       <td class="py-3 px-4 text-right font-bold text-slate-900">${formatPeso(g.amount)}</td>
-                      <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(g.fee)} <span class="text-[10px] font-semibold text-slate-400">(${escapeHtml(g.feeMethod || 'Cash')})</span></td>
+                      <td class="py-3 px-4 text-right font-bold text-emerald-600">${formatPeso(g.fee)}</td>
                       <td class="py-3 px-4 text-center">
                         <button type="button" onclick="deleteGcashEntry('${escapeJsArg(g.id)}')" class="px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-xs font-semibold text-rose-600">Remove</button>
                       </td>
