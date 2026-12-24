@@ -11,9 +11,23 @@
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      background-color: #fdf2f8;
+      color: #4c0519;
       overflow-x: hidden;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #f9a8d4;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #f472b6;
     }
     .custom-scrollbar::-webkit-scrollbar {
       width: 6px;
@@ -43,27 +57,43 @@
     }
     button:hover .aesthetic-nav-icon {
       transform: translateY(-1px) scale(1.04);
-      box-shadow: 0 6px 14px -3px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      box-shadow: 0 6px 14px -3px rgba(219, 39, 119, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.8);
     }
+    /* Global Pink Theme Overrides */
+    .bg-slate-50 { background-color: #fdf2f8 !important; }
+    .bg-slate-100 { background-color: #fce7f3 !important; }
+    .border-slate-100 { border-color: #fce7f3 !important; }
+    .border-slate-200 { border-color: #fbcfe8 !important; }
+    .border-slate-300 { border-color: #f9a8d4 !important; }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #fce7f3 !important; }
+    .bg-\[\#1976D2\] { background-color: #db2777 !important; }
+    .hover\:bg-blue-700:hover { background-color: #be185d !important; }
+    .text-\[\#1976D2\] { color: #db2777 !important; }
+    .border-\[\#1976D2\] { border-color: #db2777 !important; }
+    .bg-blue-50 { background-color: #fce7f3 !important; }
+    .border-blue-100, .border-blue-200 { border-color: #fbcfe8 !important; }
+    .hover\:border-\[\#1976D2\]:hover { border-color: #db2777 !important; }
+    .focus\:ring-\[\#1976D2\]:focus { --tw-ring-color: #ec4899 !important; }
+    .bg-slate-900 { background-color: #831843 !important; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+<body class="min-h-screen flex flex-col bg-pink-50 text-rose-950">
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
-  <!-- Mobile Sidebar Backdrop -->
-  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden"></div>
+  <!-- Sidebar Backdrop (Mobile) -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[1px] hidden"></div>
 
-  <!-- Top Navbar -->
-  <header class="sticky top-0 z-20 bg-white border-b border-slate-200 px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3 min-w-0">
-      <button onclick="toggleSidebar()" aria-label="Toggle Menu" class="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+  <!-- Top Header Bar -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-pink-200 px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+    <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <button onclick="toggleSidebar()" title="Menu" class="p-2 rounded-xl border border-pink-200 hover:bg-pink-50 text-rose-900 transition shrink-0">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="brand-badge" class="w-9 h-9 rounded-xl bg-[#1976D2] text-white font-extrabold flex items-center justify-center shadow-sm shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="navigateTo('dashboard')">
+        <div id="brand-badge" class="w-9 h-9 rounded-xl bg-pink-600 text-white font-extrabold text-sm flex items-center justify-center shadow-sm shrink-0">
           S
         </div>
         <div class="min-w-0">
@@ -364,7 +394,7 @@
         storeName: 'SariPOS Store',
         tagline: 'Smart Retail, Utang & GCash Tracker',
         badgeText: 'S',
-        accentColor: '#1976D2'
+        accentColor: '#db2777'
       },
       cart: [],
       products: [],
@@ -1420,13 +1450,20 @@
               ` : filtered.map(p => {
                 const stock = Number(p.stock) || 0;
                 const out = stock <= 0;
+                const cartItem = cart.find(c => c.productId === p.id);
+                const inCartQty = cartItem ? (Number(cartItem.qty) || 0) : 0;
                 return `
                   <button
                     type="button"
                     onclick="addToCart('${escapeJsArg(p.id)}')"
                     ${out ? 'disabled' : ''}
-                    class="text-left bg-white p-3 rounded-2xl border border-slate-200 shadow-sm hover:border-[#1976D2] transition flex flex-col justify-between ${out ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}"
+                    class="relative text-left bg-white p-3 rounded-2xl border ${inCartQty > 0 ? 'border-[#1976D2] ring-1 ring-[#1976D2]/20' : 'border-slate-200'} shadow-sm hover:border-[#1976D2] transition flex flex-col justify-between ${out ? 'opacity-50 cursor-not-allowed' : 'active:scale-95'}"
                   >
+                    ${inCartQty > 0 ? `
+                      <span class="absolute top-2.5 right-2.5 z-10 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-sm">
+                        ${inCartQty} in cart
+                      </span>
+                    ` : ''}
                     <div>
                       <img src="${escapeHtml(getProductImageUrl(p))}" alt="${escapeHtml(p.name)}" onerror="this.src='https://placehold.co/200x200/e2e8f0/475569?text=Item'" class="w-full h-24 object-contain rounded-xl bg-slate-50 mb-2.5 p-1" />
                       <p class="font-bold text-slate-800 text-xs sm:text-sm line-clamp-2">${escapeHtml(p.name)}</p>
