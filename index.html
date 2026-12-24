@@ -2041,7 +2041,13 @@
         const type = String(entry.type || '').trim().toLowerCase();
 
         if (type === 'manual utang' || cat === 'manual utang') {
-          manualUtangOut += amt;
+          if (cat === 'cigarettes' || cat.includes('cig')) {
+            deductFromCigarettes += amt;
+          } else if (cat === 'softdrinks' || cat.includes('soft')) {
+            deductFromSoftdrinks += amt;
+          } else {
+            manualUtangOut += amt;
+          }
         } else if (type === 'utang payment' || cat === 'utang payment') {
           if (cat === 'cigarettes' || cat.includes('cig')) {
             addedCigarettes += amt;
@@ -2251,6 +2257,7 @@
       const customerName = (document.getElementById('utg-customer')?.value || '').trim();
       const amount = Number(document.getElementById('utg-amount')?.value) || 0;
       const note = (document.getElementById('utg-note')?.value || '').trim();
+      const cashSource = (document.getElementById('utg-source')?.value || 'Cash POS').trim();
       if (!customerName || amount <= 0) return;
 
       const now = new Date();
@@ -2262,8 +2269,9 @@
         id: utangId,
         customerName,
         amount,
-        note: note || 'Manual Cash Utang',
+        note: note || `Manual Cash Utang (${cashSource})`,
         isManualCash,
+        cashSource: isManualCash ? cashSource : '',
         dayStamp,
         timestamp: now.getTime(),
         date: now.toLocaleDateString()
@@ -2275,9 +2283,9 @@
           id: 'CDR-' + now.getTime() + '-UTG',
           utangId,
           type: 'Manual Utang',
-          category: 'Manual Utang',
+          category: cashSource,
           amount,
-          note: `Manual Cash Utang (${customerName})`,
+          note: `Manual Cash Utang - ${cashSource} (${customerName})`,
           dayStamp,
           timestamp: now.getTime(),
           date: now.toLocaleDateString()
@@ -2392,13 +2400,14 @@
           });
         }
       } else {
+        const returnCategory = entry.cashSource || 'Cash POS';
         appState.cashDrawerLogs.unshift({
           id: 'CDR-' + now.getTime() + '-PAY',
           utangId: entry.id,
           type: 'Utang Payment',
-          category: 'Utang Payment',
+          category: returnCategory,
           amount: amt,
-          note: `Utang Paid Back (${entry.customerName || 'Customer'})`,
+          note: `Utang Paid Back - ${returnCategory} (${entry.customerName || 'Customer'})`,
           dayStamp,
           timestamp: now.getTime(),
           date: now.toLocaleDateString()
@@ -2622,14 +2631,14 @@
               <p class="text-xs sm:text-sm text-slate-500">Track open customer credits and keep a copy of paid utang history.</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl">
-              <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-700">Total Open Utang</p>
-              <p class="text-lg sm:text-xl font-extrabold text-amber-800">${formatPeso(totalUtang)}</p>
-            </div>
-          </div>
-
-          <form onsubmit="addManualUtang(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <form onsubmit="addManualUtang(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
             <input id="utg-customer" list="customer-datalist" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input id="utg-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <select id="utg-source" class="px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold bg-white">
+              <option value="Cash POS">Cash POS</option>
+              <option value="Cigarettes">Cigarettes</option>
+              <option value="Softdrinks">Softdrinks</option>
+            </select>
             <input id="utg-note" type="text" placeholder="Items / Note (blank = Cash Utang)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">+ Add Utang</button>
           </form>
