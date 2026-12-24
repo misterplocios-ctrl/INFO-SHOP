@@ -2631,6 +2631,11 @@
               <p class="text-xs sm:text-sm text-slate-500">Track open customer credits and keep a copy of paid utang history.</p>
             </div>
             <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl">
+              <p class="text-[10px] font-semibold text-amber-700 uppercase">Total Open Utang</p>
+              <p class="text-lg sm:text-xl font-extrabold text-amber-800">${formatPeso(totalUtang)}</p>
+            </div>
+          </div>
+
           <form onsubmit="addManualUtang(event)" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-3">
             <input id="utg-customer" list="customer-datalist" type="text" required placeholder="Customer Name *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <input id="utg-amount" type="number" step="0.01" min="0.01" required placeholder="Amount (₱) *" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
