@@ -261,6 +261,7 @@
       <form id="void-password-form" onsubmit="confirmVoidSaleWithPassword(event)" class="p-5 space-y-4">
         <input type="hidden" id="void-sale-id" />
         <input type="hidden" id="pending-drawer-log-id" />
+        <input type="hidden" id="pending-gcash-id" />
         <div id="drawer-remove-confirm-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5">
           <p id="drawer-remove-confirm-text" class="text-xs font-semibold text-amber-900"></p>
           <div class="flex items-center justify-end gap-2">
@@ -1710,6 +1711,7 @@
       if (!sale) return;
       document.getElementById('void-sale-id').value = sale.id;
       document.getElementById('pending-drawer-log-id').value = '';
+      document.getElementById('pending-gcash-id').value = '';
       document.getElementById('drawer-remove-confirm-box').classList.add('hidden');
       document.getElementById('password-entry-section').classList.remove('hidden');
       document.getElementById('password-modal-title').textContent = 'Void Transaction Password';
@@ -1727,6 +1729,7 @@
       if (!entry) return;
       document.getElementById('void-sale-id').value = '';
       document.getElementById('pending-drawer-log-id').value = entry.id;
+      document.getElementById('pending-gcash-id').value = '';
       document.getElementById('password-modal-title').textContent = 'Confirm Cash Drawer Remove';
       document.getElementById('drawer-remove-confirm-text').textContent = `Are you sure you want to remove ${entry.category || entry.type || 'Cash Entry'} (${formatPeso(entry.amount)})?`;
       document.getElementById('drawer-remove-confirm-box').classList.remove('hidden');
@@ -1752,21 +1755,51 @@
       if (!modal) return;
       document.getElementById('void-sale-id').value = '';
       document.getElementById('pending-drawer-log-id').value = '';
+      document.getElementById('pending-gcash-id').value = '';
       document.getElementById('drawer-remove-confirm-box')?.classList.add('hidden');
       document.getElementById('password-entry-section')?.classList.remove('hidden');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
+    function openRemoveGcashPasswordModal(gcashId) {
+      const entry = (appState.gcashTransactions || []).find(g => g.id === gcashId);
+      if (!entry) return;
+      document.getElementById('void-sale-id').value = '';
+      document.getElementById('pending-drawer-log-id').value = '';
+      document.getElementById('pending-gcash-id').value = entry.id;
+      document.getElementById('drawer-remove-confirm-box')?.classList.add('hidden');
+      document.getElementById('password-entry-section')?.classList.remove('hidden');
+      document.getElementById('password-modal-title').textContent = 'Remove GCash Transaction Password';
+      document.getElementById('password-modal-desc').innerHTML = `Enter password to remove <strong class="text-slate-800">${escapeHtml(entry.type || 'GCash')} (${formatPeso(entry.amount)})</strong>.`;
+      document.getElementById('password-modal-submit-btn').textContent = 'Confirm Remove';
+      document.getElementById('void-password-input').value = '';
+      document.getElementById('void-password-error')?.classList.add('hidden');
+      const modal = document.getElementById('void-password-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('void-password-input')?.focus();
+    }
+
     function confirmVoidSaleWithPassword(event) {
       event.preventDefault();
       const saleId = document.getElementById('void-sale-id')?.value || '';
       const drawerLogId = document.getElementById('pending-drawer-log-id')?.value || '';
+      const gcashId = document.getElementById('pending-gcash-id')?.value || '';
       const entered = (document.getElementById('void-password-input')?.value || '').trim();
       const expected = (appState.voidPassword || '').trim() || '1234';
 
       if (entered !== expected) {
         document.getElementById('void-password-error')?.classList.remove('hidden');
+        return;
+      }
+
+      if (gcashId) {
+        appState.gcashTransactions = (appState.gcashTransactions || []).filter(g => g.id !== gcashId);
+        saveState();
+        showToast('GCash transaction removed.', 'info');
+        closeVoidPasswordModal();
+        render();
         return;
       }
 
@@ -2809,10 +2842,7 @@
     }
 
     function deleteGcashEntry(id) {
-      appState.gcashTransactions = (appState.gcashTransactions || []).filter(g => g.id !== id);
-      saveState();
-      showToast('GCash transaction removed.', 'info');
-      render();
+      openRemoveGcashPasswordModal(id);
     }
 
     function resetGcashTotalsFromNow() {
@@ -3295,6 +3325,7 @@
                           <button type="button" onclick="adjustStockDelta('${escapeJsArg(p.id)}', -1)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs">-1</button>
                           <button type="button" onclick="adjustStockDelta('${escapeJsArg(p.id)}', 1)" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white font-bold text-xs">+1</button>
                           <button type="button" onclick="adjustStockDelta('${escapeJsArg(p.id)}', 10)" class="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 text-[#1976D2] font-bold text-xs">+10</button>
+                          <button type="button" onclick="openProductModal('${escapeJsArg(p.id)}')" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs">Edit</button>
                         </td>
                       </tr>
                     `;
