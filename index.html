@@ -59,22 +59,48 @@
       transform: translateY(-1px) scale(1.04);
       box-shadow: 0 6px 14px -3px rgba(219, 39, 119, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.8);
     }
-    /* Global Pink Theme Overrides */
-    .bg-slate-50 { background-color: #fdf2f8 !important; }
-    .bg-slate-100 { background-color: #fce7f3 !important; }
-    .border-slate-100 { border-color: #fce7f3 !important; }
-    .border-slate-200 { border-color: #fbcfe8 !important; }
-    .border-slate-300 { border-color: #f9a8d4 !important; }
-    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #fce7f3 !important; }
-    .bg-\[\#1976D2\] { background-color: #db2777 !important; }
-    .hover\:bg-blue-700:hover { background-color: #be185d !important; }
-    .text-\[\#1976D2\] { color: #db2777 !important; }
-    .border-\[\#1976D2\] { border-color: #db2777 !important; }
-    .bg-blue-50 { background-color: #fce7f3 !important; }
-    .border-blue-100, .border-blue-200 { border-color: #fbcfe8 !important; }
-    .hover\:border-\[\#1976D2\]:hover { border-color: #db2777 !important; }
-    .focus\:ring-\[\#1976D2\]:focus { --tw-ring-color: #ec4899 !important; }
-    .bg-slate-900 { background-color: #831843 !important; }
+    /* Dynamic Theme Variables (auto-updated by Top 1 Daily Best-Selling Product) */
+    :root {
+      --theme-bg: #fdf2f8;
+      --theme-soft: #fce7f3;
+      --theme-border: #fbcfe8;
+      --theme-border-strong: #f9a8d4;
+      --theme-primary: #db2777;
+      --theme-primary-hover: #be185d;
+      --theme-ring: #ec4899;
+      --theme-dark: #831843;
+      --theme-text: #4c0519;
+    }
+    body {
+      background-color: var(--theme-bg) !important;
+      background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd' opacity='0.18'%3E%3Cg transform='translate(28 28)'%3E%3Ccircle fill='%23f472b6' cx='0' cy='-9' r='7'/%3E%3Ccircle fill='%23f472b6' cx='9' cy='-2' r='7'/%3E%3Ccircle fill='%23f472b6' cx='5' cy='8' r='7'/%3E%3Ccircle fill='%23f472b6' cx='-5' cy='8' r='7'/%3E%3Ccircle fill='%23f472b6' cx='-9' cy='-2' r='7'/%3E%3Ccircle fill='%23fde047' cx='0' cy='0' r='5'/%3E%3C/g%3E%3Cg transform='translate(92 86) scale(0.85)'%3E%3Ccircle fill='%23ec4899' cx='0' cy='-9' r='7'/%3E%3Ccircle fill='%23ec4899' cx='9' cy='-2' r='7'/%3E%3Ccircle fill='%23ec4899' cx='5' cy='8' r='7'/%3E%3Ccircle fill='%23ec4899' cx='-5' cy='8' r='7'/%3E%3Ccircle fill='%23ec4899' cx='-9' cy='-2' r='7'/%3E%3Ccircle fill='%23fef08a' cx='0' cy='0' r='5'/%3E%3C/g%3E%3Cg transform='translate(88 26) scale(0.55)'%3E%3Ccircle fill='%23fb7185' cx='0' cy='-9' r='7'/%3E%3Ccircle fill='%23fb7185' cx='9' cy='-2' r='7'/%3E%3Ccircle fill='%23fb7185' cx='5' cy='8' r='7'/%3E%3Ccircle fill='%23fb7185' cx='-5' cy='8' r='7'/%3E%3Ccircle fill='%23fb7185' cx='-9' cy='-2' r='7'/%3E%3Ccircle fill='%23fde047' cx='0' cy='0' r='5'/%3E%3C/g%3E%3Cg transform='translate(24 94) scale(0.5)'%3E%3Ccircle fill='%23a855f7' cx='0' cy='-9' r='7'/%3E%3Ccircle fill='%23a855f7' cx='9' cy='-2' r='7'/%3E%3Ccircle fill='%23a855f7' cx='5' cy='8' r='7'/%3E%3Ccircle fill='%23a855f7' cx='-5' cy='8' r='7'/%3E%3Ccircle fill='%23a855f7' cx='-9' cy='-2' r='7'/%3E%3Ccircle fill='%23fef08a' cx='0' cy='0' r='5'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 120px 120px;
+      color: var(--theme-text) !important;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: var(--theme-border-strong);
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: var(--theme-primary);
+    }
+    /* Global Dynamic Theme Overrides */
+    .bg-slate-50, .bg-pink-50 { background-color: var(--theme-bg) !important; }
+    .bg-slate-100 { background-color: var(--theme-soft) !important; }
+    .border-slate-100 { border-color: var(--theme-soft) !important; }
+    .border-slate-200, .border-pink-200 { border-color: var(--theme-border) !important; }
+    .border-slate-300 { border-color: var(--theme-border-strong) !important; }
+    .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: var(--theme-soft) !important; }
+    .bg-\[\#1976D2\], .bg-pink-600 { background-color: var(--theme-primary) !important; }
+    .hover\:bg-blue-700:hover, .hover\:bg-pink-700:hover { background-color: var(--theme-primary-hover) !important; }
+    .text-\[\#1976D2\] { color: var(--theme-primary) !important; }
+    .border-\[\#1976D2\] { border-color: var(--theme-primary) !important; }
+    .bg-blue-50 { background-color: var(--theme-soft) !important; }
+    .border-blue-100, .border-blue-200 { border-color: var(--theme-border) !important; }
+    .hover\:border-\[\#1976D2\]:hover { border-color: var(--theme-primary) !important; }
+    .focus\:ring-\[\#1976D2\]:focus { --tw-ring-color: var(--theme-ring) !important; }
+    .bg-slate-900 { background-color: var(--theme-dark) !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-pink-50 text-rose-950">
@@ -157,8 +183,9 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">SKU / Barcode</label>
-            <input id="prod-sku" type="text" placeholder="Optional SKU" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">SKU / Barcodes (comma-separated)</label>
+            <input id="prod-sku" type="text" placeholder="e.g., 12345, 67890, 54321" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none" />
+            <p class="text-[10px] text-slate-400 mt-1">Pwede maraming barcode, lagyan lang ng comma ( , ) sa pagitan.</p>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
@@ -634,7 +661,100 @@
       if (tagEl) tagEl.textContent = b.tagline || 'Smart Retail, Utang & GCash Tracker';
       if (badgeEl) {
         badgeEl.textContent = (b.badgeText || 'S').slice(0, 2);
-        if (b.accentColor) badgeEl.style.backgroundColor = b.accentColor;
+      }
+      applyDynamicThemeFromTopSeller();
+    }
+
+    function getTop1DailyBestSellerName() {
+      const todaySales = getTodaySales();
+      const map = new Map();
+      todaySales.forEach(sale => {
+        (sale.items || []).forEach(it => {
+          const key = String(it.productId || it.name || '').trim().toLowerCase();
+          if (!key) return;
+          if (!map.has(key)) {
+            map.set(key, { name: it.name || '', qty: 0, rev: 0 });
+          }
+          const e = map.get(key);
+          const q = Number(it.qty) || 0;
+          e.qty += q;
+          e.rev += q * (Number(it.price) || 0);
+        });
+      });
+      const sorted = Array.from(map.values()).sort((a, b) => (b.qty - a.qty) || (b.rev - a.rev));
+      return sorted[0] ? sorted[0].name : '';
+    }
+
+    function getThemePaletteForProduct(productName) {
+      const name = String(productName || '').trim().toLowerCase();
+      if (!name) {
+        // Default Pink theme kapag wala pang sales ngayong araw
+        return {
+          bg: '#fdf2f8', soft: '#fce7f3', border: '#fbcfe8', borderStrong: '#f9a8d4',
+          primary: '#db2777', hover: '#be185d', ring: '#ec4899', dark: '#831843', text: '#4c0519'
+        };
+      }
+      // Keyword-based product colors
+      if (/(sprite|mountain dew|7up|milo|green|matcha|ariel|lime|calamansi|gulay|veg)/.test(name)) {
+        return {
+          bg: '#f0fdf4', soft: '#dcfce7', border: '#bbf7d0', borderStrong: '#86efac',
+          primary: '#16a34a', hover: '#15803d', ring: '#22c55e', dark: '#14532d', text: '#052e16'
+        };
+      }
+      if (/(coke|coca-cola|marlboro|red|sting|lucky|chilimansi|ketchup|strawberry|mighty)/.test(name)) {
+        return {
+          bg: '#fef2f2', soft: '#fee2e2', border: '#fecaca', borderStrong: '#fca5a5',
+          primary: '#dc2626', hover: '#b91c1c', ring: '#ef4444', dark: '#7f1d1d', text: '#450a0a'
+        };
+      }
+      if (/(pepsi|water|nature|wilkins|gcash|blue|tide|surf|downy|bear|milk|winston)/.test(name)) {
+        return {
+          bg: '#eff6ff', soft: '#dbeafe', border: '#bfdbfe', borderStrong: '#93c5fd',
+          primary: '#2563eb', hover: '#1d4ed8', ring: '#3b82f6', dark: '#1e3a8a', text: '#172554'
+        };
+      }
+      if (/(royal|fanta|mirinda|orange|noodle|canton|pancit|snack|chip|fudgee|cupcake|coffee|kopiko|nescafe|chocolate|beng)/.test(name)) {
+        return {
+          bg: '#fff7ed', soft: '#ffedd5', border: '#fed7aa', borderStrong: '#fdba74',
+          primary: '#ea580c', hover: '#c2410c', ring: '#f97316', dark: '#7c2d12', text: '#431407'
+        };
+      }
+      if (/(ube|grape|purple|violet|load|smart|globe|tnt|dito)/.test(name)) {
+        return {
+          bg: '#faf5ff', soft: '#f3e8ff', border: '#e9d5ff', borderStrong: '#d8b4fe',
+          primary: '#9333ea', hover: '#7e22ce', ring: '#a855f7', dark: '#581c87', text: '#3b0764'
+        };
+      }
+      // Deterministic hash palette para sa ibang product names
+      const palettes = [
+        { bg: '#f0fdfa', soft: '#ccfbf1', border: '#99f6e4', borderStrong: '#5eead4', primary: '#0d9488', hover: '#0f766e', ring: '#14b8a6', dark: '#134e4a', text: '#042f2e' },
+        { bg: '#eef2ff', soft: '#e0e7ff', border: '#c7d2fe', borderStrong: '#a5b4fc', primary: '#4f46e5', hover: '#4338ca', ring: '#6366f1', dark: '#312e81', text: '#1e1b4b' },
+        { bg: '#fefce8', soft: '#fef9c3', border: '#fef08a', borderStrong: '#fde047', primary: '#ca8a04', hover: '#a16207', ring: '#eab308', dark: '#713f12', text: '#422006' },
+        { bg: '#fff1f2', soft: '#ffe4e6', border: '#fecdd3', borderStrong: '#fda4af', primary: '#e11d48', hover: '#be123c', ring: '#f43f5e', dark: '#881337', text: '#4c0519' }
+      ];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+      return palettes[hash % palettes.length];
+    }
+
+    function applyDynamicThemeFromTopSeller() {
+      const topName = getTop1DailyBestSellerName();
+      const palette = getThemePaletteForProduct(topName);
+      const root = document.documentElement;
+      root.style.setProperty('--theme-bg', palette.bg);
+      root.style.setProperty('--theme-soft', palette.soft);
+      root.style.setProperty('--theme-border', palette.border);
+      root.style.setProperty('--theme-border-strong', palette.borderStrong);
+      root.style.setProperty('--theme-primary', palette.primary);
+      root.style.setProperty('--theme-primary-hover', palette.hover);
+      root.style.setProperty('--theme-ring', palette.ring);
+      root.style.setProperty('--theme-dark', palette.dark);
+      root.style.setProperty('--theme-text', palette.text);
+
+      const badgeEl = document.getElementById('brand-badge');
+      if (badgeEl) {
+        badgeEl.style.backgroundColor = palette.primary;
+        badgeEl.title = topName ? `Theme from Top #1 today: ${topName}` : 'Default Pink Theme';
       }
     }
 
@@ -1207,6 +1327,36 @@
       }
     }
 
+    function handlePosBarcodeKeydown(event) {
+      if (event.key !== 'Enter') return;
+      const code = (event.target.value || '').trim().toLowerCase();
+      if (!code) return;
+
+      const products = appState.products || [];
+      const exactMatch = products.find(p => {
+        const raw = String(p.sku || '').trim().toLowerCase();
+        if (!raw) return false;
+        const codes = raw.split(',').map(c => c.trim()).filter(Boolean);
+        return codes.includes(code);
+      });
+      const nameMatch = !exactMatch
+        ? products.find(p => String(p.name || '').trim().toLowerCase() === code)
+        : null;
+      const matched = exactMatch || nameMatch;
+
+      if (matched) {
+        event.preventDefault();
+        addToCart(matched.id);
+        appState.posSearch = '';
+        render();
+        const input = document.getElementById('pos-search-input');
+        if (input) input.focus();
+        showToast(`Scanned & added: ${matched.name}`, 'success');
+      } else {
+        showToast(`No product found for barcode: ${code}`, 'error');
+      }
+    }
+
     function addToCart(productId) {
       const prod = (appState.products || []).find(p => p.id === productId);
       if (!prod) return;
@@ -1424,7 +1574,8 @@
                 type="text"
                 value="${escapeHtml(appState.posSearch || '')}"
                 oninput="setPosSearch(this.value)"
-                placeholder="Search product name or SKU..."
+                onkeydown="handlePosBarcodeKeydown(event)"
+                placeholder="Scan barcode / SKU (press Enter) or search product..."
                 class="flex-1 px-4 py-2.5 rounded-2xl border border-slate-300 bg-white text-sm focus:ring-2 focus:ring-[#1976D2] focus:outline-none"
               />
             </div>
