@@ -568,6 +568,13 @@
       return `https://placehold.co/200x200/e2e8f0/475569?text=${label}`;
     }
 
+    function getSaleReceiptLabel(sale, index = 0) {
+      if (sale && sale.receiptNo) return String(sale.receiptNo);
+      const totalSales = (appState && Array.isArray(appState.sales)) ? appState.sales.length : 0;
+      const fallbackNum = Math.max(1, totalSales - (Number(index) || 0));
+      return 'OR-' + String(fallbackNum).padStart(6, '0');
+    }
+
     // =========================================================================
     // FINANCIAL AGGREGATION HELPERS
     // =========================================================================
