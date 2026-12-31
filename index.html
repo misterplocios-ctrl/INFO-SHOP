@@ -3233,19 +3233,6 @@
         date: now.toLocaleString('en-PH')
       });
 
-      appState.cashDrawerLogs = appState.cashDrawerLogs || [];
-      appState.cashDrawerLogs.unshift({
-        id: 'CDR-' + now.getTime() + '-EXP',
-        expenseId,
-        type: 'Expense',
-        category: source,
-        amount,
-        note: `Expense: ${title}`,
-        dayStamp,
-        timestamp: now.getTime(),
-        date: now.toLocaleDateString()
-      });
-
       saveState();
       showToast('Expense recorded.', 'success');
       render();
