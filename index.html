@@ -1797,6 +1797,10 @@
                   <span>Total</span>
                   <span id="pos-cart-total" class="text-[#1976D2] text-xl">${formatPeso(cartTotal)}</span>
                 </div>
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <span>Checkout Date & Time</span>
+                  <span class="font-semibold text-slate-700">${escapeHtml(new Date().toLocaleString('en-PH', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }))}</span>
+                </div>
 
                 <div class="grid grid-cols-2 gap-2">
                   <div>
