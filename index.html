@@ -2513,14 +2513,14 @@
       });
 
       if (isManualCash) {
-        appState.cashDrawerLogs = appState.cashDrawerLogs || [];
+        appState.cashDrawerLogs = Array.isArray(appState.cashDrawerLogs) ? appState.cashDrawerLogs : [];
         appState.cashDrawerLogs.unshift({
-          id: 'CDR-' + now.getTime() + '-UTG',
+          id: 'CDR-' + now.getTime() + '-MUTG',
           utangId,
           type: 'Manual Utang',
           category: cashSource,
           amount,
-          note: `Manual Cash Utang - ${cashSource} (${customerName})`,
+          note: `Manual Cash Utang (${customerName})`,
           dayStamp,
           timestamp: now.getTime(),
           date: now.toLocaleString('en-PH')
